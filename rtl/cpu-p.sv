@@ -4,17 +4,25 @@
 `include "alu-p.sv"
 `include "alucontrol-p.sv"
 `include "control-p.sv"
-`include "datamem-p.sv"
 `include "hazarddetect-p.sv"
 `include "registers-p.sv"
-`include "instmem-p.sv"
 `include "progcounter-p.sv"
 `include "branchpredict-p.sv"
 
 
 module cpu (
     input clk, rst,
-    output [31:0] final_out
+
+    // the input instruction from imem
+    input [31:0] imem_rdata,
+    output logic [13:0] imem_addr,
+
+    input [31:0] dmem_rdata,
+    output logic [13:0] dmem_addr,
+    output logic [31:0] dmem_wdata,
+    output logic dmem_we, dmem_re,
+    output logic [3:0] dmem_be
+
 );
 
     reg [31:0] IF_ID_pc;
@@ -55,7 +63,7 @@ module cpu (
     localparam R_type = 3'd0, I_type = 3'd1, S_type = 3'd2, B_type = 3'd3, U_type = 3'd4, J_type = 3'd5;
 
 
-    wire [31:0] pc, instr, r1, r2, imm, result, read_data;
+    wire [31:0] pc, r1, r2, imm, result;
     wire [4:0] rs1, rs2, rd, sel;
     wire [2:0] funct3, inst_type;
     wire [6:0] funct7, opcode;
@@ -80,6 +88,35 @@ module cpu (
     reg high;
     reg r1_unsigned;
     reg r2_unsigned;
+
+
+    logic [31:0] dmem_rdata_processed;
+    logic [1:0] EX_MEM_addr_shamt;
+    assign EX_MEM_addr_shamt = EX_MEM_addr[1:0];
+
+    always@(*) begin
+        imem_addr = pc[13:0];
+        dmem_addr = EX_MEM_addr[13:0];
+        dmem_wdata = EX_MEM_r2;
+        dmem_we = EX_MEM_data_write;
+        dmem_re = EX_MEM_data_read;
+        case(EX_MEM_funct3)
+
+            3'h2: dmem_be = 4'b1111;
+            3'h1: begin
+                dmem_be = 4'b0011 << EX_MEM_addr_shamt;
+                dmem_wdata = {2{EX_MEM_r2[15:0]}};
+            end
+            3'h0:begin
+                dmem_be = 4'b0001 << EX_MEM_addr_shamt;
+                dmem_wdata = {4{EX_MEM_r2[7:0]}};
+            end
+            default: dmem_be = 4'b0000;
+
+        endcase
+    end
+
+        
 
     always@(*) begin
         
@@ -152,13 +189,57 @@ module cpu (
         alu_a = ID_EX_opcode == 7'b0010111 ? ID_EX_pc  : alu_a_reg;
     end
 
+    always @(*) begin
+        dmem_rdata_processed = 32'd0;
+        case (EX_MEM_funct3)
+            3'h0: begin 
+                case (EX_MEM_addr_shamt)
+                    2'b00: dmem_rdata_processed = {{24{dmem_rdata[7]}}, dmem_rdata[7:0]};
+                    2'b01: dmem_rdata_processed = {{24{dmem_rdata[15]}}, dmem_rdata[15:8]};
+                    2'b10: dmem_rdata_processed = {{24{dmem_rdata[23]}}, dmem_rdata[23:16]};
+                    2'b11: dmem_rdata_processed = {{24{dmem_rdata[31]}}, dmem_rdata[31:24]};
+                    default: dmem_rdata_processed = 32'b0;
+                endcase
+            end
+
+            3'h1: begin
+                case (EX_MEM_addr_shamt[1])
+                    1'b0: dmem_rdata_processed = {{16{dmem_rdata[15]}}, dmem_rdata[15:0]};
+                    1'b1: dmem_rdata_processed = {{16{dmem_rdata[31]}}, dmem_rdata[31:16]}; 
+                    default: dmem_rdata_processed = 32'b0;
+                endcase
+            end
+
+            3'h2: dmem_rdata_processed = dmem_rdata;
+
+            3'h4: begin
+                case (EX_MEM_addr_shamt)
+                    2'b00: dmem_rdata_processed = {{24{1'b0}}, dmem_rdata[7:0]};
+                    2'b01: dmem_rdata_processed = {{24{1'b0}}, dmem_rdata[15:8]};
+                    2'b10: dmem_rdata_processed = {{24{1'b0}}, dmem_rdata[23:16]};
+                    2'b11: dmem_rdata_processed = {{24{1'b0}}, dmem_rdata[31:24]}; 
+                    default: dmem_rdata_processed = 32'b0;
+                endcase
+            end
+
+            3'h5: begin
+                case (EX_MEM_addr_shamt[1])
+                    1'b0: dmem_rdata_processed = {{16{1'b0}}, dmem_rdata[15:0]};
+                    1'b1: dmem_rdata_processed = {{16{1'b0}}, dmem_rdata[31:16]}; 
+                    default: dmem_rdata_processed = 32'b0;
+                endcase
+            end
+
+            default: dmem_rdata_processed = 32'b0;
+        endcase
+    end
+
     wire branch_flush_ind;
 
     assign branch_flush_ind = (ID_EX_branch) & (real_branch_taken ^ ID_EX_branch_taken);
     
     assign flush = branch_flush_ind || ID_EX_jump || ID_EX_jalr || ID_EX_halt;
 
-    assign final_out = MEM_WB_ALU_result;
 
 
     branch_predict bpredictor (
@@ -184,10 +265,7 @@ module cpu (
 
 
 
-    instmem my_imem (
-        .addr(pc),
-        .instr(instr)
-    );
+    
 
     instdecoder my_idec (
         .instr(IF_ID_instr),
@@ -249,15 +327,7 @@ module cpu (
         .r2_unsigned(r2_unsigned)
     );
 
-    data_mem my_dmem (
-        .clk(clk),
-        .mem_write(EX_MEM_data_write),
-        .mem_read(EX_MEM_data_read),
-        .funct3(EX_MEM_funct3),
-        .addr(EX_MEM_addr),
-        .write_data(EX_MEM_r2),
-        .read_data(read_data)
-    );
+    
 
 
     forwarding_unit my_fwd(
@@ -320,6 +390,9 @@ module cpu (
             EX_MEM_pc            <= 32'hFFFF_FFFF;
             EX_MEM_high <= 1'b0;
             EX_MEM_halt <= 1'b0;
+            EX_MEM_data_write <= 1'b0;
+            EX_MEM_data_read <= 1'b0;
+            EX_MEM_reg_write <= 1'b0;
 
 
             MEM_WB_pc           <= 32'hFFFF_FFFF;
@@ -351,11 +424,13 @@ module cpu (
             EX_MEM_pc            <= ID_EX_pc;
             EX_MEM_high <= ID_EX_high;
             EX_MEM_halt <= ID_EX_halt;
-			
-              
+			EX_MEM_reg_write    <= ID_EX_reg_write;
+            EX_MEM_data_read    <= ID_EX_data_read;
+            EX_MEM_data_write   <= ID_EX_data_write;
+            
               
             MEM_WB_ALU_result    <= EX_MEM_ALU_result;
-            MEM_WB_read_data     <= read_data;
+            MEM_WB_read_data     <= dmem_rdata_processed;
             MEM_WB_rd            <= EX_MEM_rd;
             MEM_WB_reg_write     <= EX_MEM_reg_write;
             MEM_WB_mem_to_reg    <= EX_MEM_mem_to_reg;
@@ -418,7 +493,7 @@ module cpu (
            end
            else begin
             	IF_ID_pc         <= pc;
-                IF_ID_instr      <= instr;
+                IF_ID_instr      <= imem_rdata;
                 IF_ID_branch_taken <= branch_taken;
 
                 // ID_EX Stage Update
@@ -447,11 +522,7 @@ module cpu (
 
 
                 //EX_MEM control signals
-                EX_MEM_reg_write    <= ID_EX_reg_write;
-                EX_MEM_data_read    <= ID_EX_data_read;
-                EX_MEM_data_write   <= ID_EX_data_write;
-                EX_MEM_high <= ID_EX_high;
-                EX_MEM_halt <= ID_EX_halt;
+                
 
               
            end
