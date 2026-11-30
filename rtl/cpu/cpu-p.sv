@@ -21,7 +21,8 @@ module cpu (
     output logic [13:0] dmem_addr,
     output logic [31:0] dmem_wdata,
     output logic dmem_we, dmem_re,
-    output logic [3:0] dmem_be
+    output logic [3:0] dmem_be,
+    output halted
 
 );
 
@@ -94,9 +95,13 @@ module cpu (
     logic [1:0] ex_off;
     logic [1:0] mem_off;
     logic [31:0] next_pc;
+    logic halted;
 
     assign ex_off = result[1:0];
     assign mem_off = EX_MEM_addr[1:0];
+
+
+    assign halted = MEM_WB_halt;
 
     always@(*) begin
         imem_addr = next_pc[13:0];
