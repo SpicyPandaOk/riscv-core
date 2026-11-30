@@ -9,4 +9,3 @@
 #include <iostream>
 
 void step(CpuState& state);
-void detectHalt(CpuState& state, uint32_t lastPc, int& haltCount);

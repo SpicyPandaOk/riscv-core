@@ -17,12 +17,8 @@ int main() {
 
     std::string address = "sw/instmemp.hex";
     readHexFile(address, state);
-    int haltCount = 0;
-    uint32_t lastPc = 0;
     while(!state.halted){
         step(state);
-        detectHalt(state, lastPc, haltCount);
-        lastPc = state.pc;
     }
 
     for(int i = 0; i < 32; i++){

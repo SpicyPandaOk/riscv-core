@@ -29,17 +29,7 @@ void step(CpuState& state)
     }
     writeReg(state,cs, d, regData);
     updatePc(state, cs, branchTarget, bt);
-}
-
-void detectHalt(CpuState& state, uint32_t lastPc, int& haltCount){
-
-    if(state.pc == lastPc){
-        haltCount++;
-    }
-    else{
-        haltCount = 0;
-    }
-    if(haltCount >= 8){
-        state.halted = true;
+    if (cs.halt) {
+        state.halted = 1;
     }
 }

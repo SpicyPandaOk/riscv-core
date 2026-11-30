@@ -11,6 +11,7 @@ struct ControlSignal{
     bool branch = 0;
     bool jump = 0;
     bool jalr = 0;
+    bool halt = 0;
 };
 
 ControlSignal runControl(DecodedInstr d);

@@ -11,6 +11,7 @@
         bool branch = 0;
         bool jump = 0;
         bool jalr = 0;
+        bool halt = 0;
     };
 
     ControlSignal runControl(DecodedInstr d)
@@ -71,6 +72,10 @@
                 c.regWrite = 1;
                 c.aluSrc = 1;
                 break;
+            }
+            case 0b1110011:
+            {
+                c.halt = 1;
             }
         }
         return c;
