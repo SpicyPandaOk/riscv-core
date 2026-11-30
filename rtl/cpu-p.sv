@@ -91,29 +91,37 @@ module cpu (
 
 
     logic [31:0] dmem_rdata_processed;
-    logic [1:0] EX_MEM_addr_shamt;
-    assign EX_MEM_addr_shamt = EX_MEM_addr[1:0];
+    logic [1:0] ex_off;
+    logic [1:0] mem_off;
+    logic [31:0] next_pc;
+
+    assign ex_off = result[1:0];
+    assign mem_off = EX_MEM_addr[1:0];
 
     always@(*) begin
-        imem_addr = pc[13:0];
-        dmem_addr = EX_MEM_addr[13:0];
-        dmem_wdata = EX_MEM_r2;
-        dmem_we = EX_MEM_data_write;
-        dmem_re = EX_MEM_data_read;
-        case(EX_MEM_funct3)
+        imem_addr = next_pc[13:0];
+        dmem_addr = result[13:0];
+        dmem_wdata = alu_b_reg;
+        dmem_we = ID_EX_data_write;
+        dmem_re = ID_EX_data_read;
+        dmem_be = 4'b0000;
+        if (ID_EX_data_write) begin
 
-            3'h2: dmem_be = 4'b1111;
-            3'h1: begin
-                dmem_be = 4'b0011 << EX_MEM_addr_shamt;
-                dmem_wdata = {2{EX_MEM_r2[15:0]}};
-            end
-            3'h0:begin
-                dmem_be = 4'b0001 << EX_MEM_addr_shamt;
-                dmem_wdata = {4{EX_MEM_r2[7:0]}};
-            end
-            default: dmem_be = 4'b0000;
+            case(ID_EX_funct3)
 
-        endcase
+                3'h2: dmem_be = 4'b1111;
+                3'h1: begin
+                    dmem_be = 4'b0011 << ex_off;
+                    dmem_wdata = {2{alu_b_reg[15:0]}};
+                end
+                3'h0:begin
+                    dmem_be = 4'b0001 << ex_off;
+                    dmem_wdata = {4{alu_b_reg[7:0]}};
+                end
+                default: dmem_be = 4'b0000;
+
+            endcase
+        end
     end
 
         
@@ -193,7 +201,7 @@ module cpu (
         dmem_rdata_processed = 32'd0;
         case (EX_MEM_funct3)
             3'h0: begin 
-                case (EX_MEM_addr_shamt)
+                case (mem_off)
                     2'b00: dmem_rdata_processed = {{24{dmem_rdata[7]}}, dmem_rdata[7:0]};
                     2'b01: dmem_rdata_processed = {{24{dmem_rdata[15]}}, dmem_rdata[15:8]};
                     2'b10: dmem_rdata_processed = {{24{dmem_rdata[23]}}, dmem_rdata[23:16]};
@@ -203,7 +211,7 @@ module cpu (
             end
 
             3'h1: begin
-                case (EX_MEM_addr_shamt[1])
+                case (mem_off[1])
                     1'b0: dmem_rdata_processed = {{16{dmem_rdata[15]}}, dmem_rdata[15:0]};
                     1'b1: dmem_rdata_processed = {{16{dmem_rdata[31]}}, dmem_rdata[31:16]}; 
                     default: dmem_rdata_processed = 32'b0;
@@ -213,7 +221,7 @@ module cpu (
             3'h2: dmem_rdata_processed = dmem_rdata;
 
             3'h4: begin
-                case (EX_MEM_addr_shamt)
+                case (mem_off)
                     2'b00: dmem_rdata_processed = {{24{1'b0}}, dmem_rdata[7:0]};
                     2'b01: dmem_rdata_processed = {{24{1'b0}}, dmem_rdata[15:8]};
                     2'b10: dmem_rdata_processed = {{24{1'b0}}, dmem_rdata[23:16]};
@@ -223,7 +231,7 @@ module cpu (
             end
 
             3'h5: begin
-                case (EX_MEM_addr_shamt[1])
+                case (mem_off[1])
                     1'b0: dmem_rdata_processed = {{16{1'b0}}, dmem_rdata[15:0]};
                     1'b1: dmem_rdata_processed = {{16{1'b0}}, dmem_rdata[31:16]}; 
                     default: dmem_rdata_processed = 32'b0;
@@ -260,7 +268,8 @@ module cpu (
         .addr(pc),
         .target(pc_branch_target),
         .stall(stall),
-        .halt(halt)
+        .halt(halt),
+        .next_pc(next_pc)
     );
 
 
