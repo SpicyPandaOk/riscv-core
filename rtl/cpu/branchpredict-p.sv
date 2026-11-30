@@ -1,4 +1,7 @@
+//update this pls
+
 module branch_predict(
+    input rst,
     input [31:0] pc,
     input ID_EX_branch,
     input [31:0] ID_EX_pc,
@@ -17,14 +20,20 @@ module branch_predict(
 
     initial begin
         for(int i = 0; i < 256; i= i + 1) begin
-            sat_counters[i] = 2'b01;
-            b_targets[i] = 32'd0;
+            
         end
     end
 
 
 
     always @(*) begin
+        if (rst) begin
+            for (int i = 0; i < 256; i = i + 1) begin
+                sat_counters[i] = 2'b01;
+                b_targets[i] = 32'd0;
+            end
+        end
+        else begin
         case(sat_counters[pc[9:2]]) 
             2'b00, 2'b01: begin
                 branch_taken = 1'b0;
@@ -40,6 +49,8 @@ module branch_predict(
             end
             
         endcase
+        end
+        
         
         
     end

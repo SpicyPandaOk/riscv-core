@@ -30,7 +30,7 @@ cpu dut (
     .dmem_re(dmem_re),
     .dmem_be(dmem_be),
     .halted(halted)
-)
+);
 
 dmem_wrap dmem (
     .clk(clk_i),
@@ -40,7 +40,7 @@ dmem_wrap dmem (
     .re(dmem_re),
     .be(dmem_be),
     .rdata(dmem_rdata)
-)
+);
 
 imem_wrap imem (
     .clk(clk_i),

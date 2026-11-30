@@ -1,4 +1,7 @@
-module dmem_wrapper #(parameter AW = 9) (
+module dmem_wrap #(parameter AW = 9) (
+    `ifdef USE_POWER_PINS
+        inout vccd1, vssd1,
+    `endif
     input clk,
     input [13:0] addr,
     input [31:0] wdata,
@@ -7,7 +10,11 @@ module dmem_wrapper #(parameter AW = 9) (
     output [31:0] rdata
 );
 `ifdef USE_SRAM_MACRO
-    sky13_sram_2kbyte_1rw1r_32x512_8 u_sram (
+    sky130_sram_2kbyte_1rw1r_32x512_8
+    `ifndef SYNTHESIS
+        #(.VERBOSE(0))
+    `endif
+    u_sram (
     `ifdef USE_POWER_PINS
         .vccd1(vccd1), .vssd1(vssd1),
     `endif
@@ -24,7 +31,8 @@ module dmem_wrapper #(parameter AW = 9) (
                 mem[addr[AW+1:2]][8 * i +: 8] <= wdata[8*i +: 8];
             end
         end
-        radata_q <= mem[addr[AW+1:2]];
+        rdata_q <= mem[addr[AW+1:2]];
     end
+    assign rdata = rdata_q;
 `endif
 endmodule

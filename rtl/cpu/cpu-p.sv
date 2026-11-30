@@ -256,6 +256,7 @@ module cpu (
 
 
     branch_predict bpredictor (
+        .rst(rst),
         .clk(clk),
         .pc(pc),
         .ID_EX_branch(ID_EX_branch),
@@ -294,6 +295,7 @@ module cpu (
     );
 
     reg_file my_regs (
+        .rst(rst),
         .data(wb_data),
         .reg_write(MEM_WB_reg_write),
         .rs1(rs1),

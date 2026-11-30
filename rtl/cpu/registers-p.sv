@@ -1,4 +1,5 @@
 module reg_file(
+    input rst,
     input [31:0] data,
     input reg_write, clk, 
     input [4:0] rs1, rs2, rd,
@@ -15,10 +16,12 @@ module reg_file(
         end
     end
 
-    integer i;
-    initial begin
-        for(i = 0; i < 32; i = i + 1) begin
-            registers[i] = 32'b0;
+    always @(*) begin
+        if (rst) begin
+            for (int i = 0; i < 32; i = i + 1) begin
+                registers[i] = 32'b0;
+            end
         end
     end
+
 endmodule

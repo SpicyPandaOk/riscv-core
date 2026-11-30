@@ -1,4 +1,7 @@
 module imem_wrap #(parameter AW = 9) (
+    `ifdef USE_POWER_PINS
+        inout vccd1, vssd1,
+    `endif
     input clk,
     input [13:0] addr,
     output [31:0] rdata,
@@ -9,9 +12,18 @@ module imem_wrap #(parameter AW = 9) (
 );
 
 `ifdef USE_SRAM_MACRO
-    sky130_sram_2kbyte_1rw1r_32x512_8 u_sram (
-    .clk0(clk), .csb0(~ld_we), .web0(~ld_we), .wmask0(4'b1111),
-    .addr0(ld_addr[AW+1:2]), .din0(ld_wdata), .dout0(),
+
+    sky130_sram_2kbyte_1rw1r_32x512_8
+    `ifndef SYNTHESIS
+        #(.VERBOSE(0))
+    `endif
+    u_sram (
+        `ifdef USE_POWER_PINS
+        .vccd1(vccd1), .vssd1(vssd1),
+        `endif
+
+        .clk0(clk), .csb0(~ld_we), .web0(~ld_we), .wmask0(4'b1111),
+        .addr0(ld_addr[AW+1:2]), .din0(ld_wdata), .dout0(),
 
     .clk1(clk), .csb1(1'b0), .addr1(addr[AW+1:2]), .dout1(rdata)
     );
@@ -24,8 +36,20 @@ module imem_wrap #(parameter AW = 9) (
     end
     assign rdata = rdata_q;
 
+
+    
+
+`endif
+'ifndef SYNTHESIS
     initial begin
         string prog;
-        if ($value$plusargs("PROG=%s", prog)) $readmemh(prog, mem);
-`endif
+        if ($value$plusargs("PROG=%s", prog)) begin
+            `ifdef USE_SRAM_MACRO
+                $readmemh(prog, u_sram.mem);
+            `else 
+                $readmemh(prog, mem);
+            `endif
+        end
+    `endif
+
 endmodule
