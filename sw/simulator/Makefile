@@ -1,20 +1,23 @@
-CXX =  g++
-CXXFLAGS = -std=c++17 -Wall
+CXX = g++
+CXXFLAGS = -std=c++17 -Wall -Wextra -MMD -MP
 DEBUGFLAGS = -g -O0
 
-SRCS= Cpu.cpp InstDecoder.cpp Control.cpp AluControl.cpp Alu.cpp Memory.cpp Main.cpp
+SRCS = Cpu.cpp InstDecoder.cpp Control.cpp AluControl.cpp Alu.cpp Memory.cpp Main.cpp
 OBJS = $(SRCS:.cpp=.o)
+DEPS = $(OBJS:.o=.d)
 
 simulator: $(OBJS)
-	$(CXX) $(OBJS) -o simulator
-
+	$(CXX) $(CXXFLAGS) $(OBJS) -o simulator
 
 debug: CXXFLAGS += $(DEBUGFLAGS)
 debug: clean simulator
+
 %.o: %.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-clean:
-	rm -f $(OBJS) simulator
+-include $(DEPS)
 
-.PHONY: simulator debug clean
+clean:
+	rm -f $(OBJS) $(DEPS) simulator
+
+.PHONY: debug clean

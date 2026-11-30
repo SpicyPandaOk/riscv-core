@@ -1,4 +1,6 @@
 #pragma once
+#include <cstdint>
+#include <climits>
 #include "AluControl.hpp"
 #include "InstDecoder.hpp"
 

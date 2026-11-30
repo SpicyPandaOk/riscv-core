@@ -1,4 +1,5 @@
 #include <cstdint>
+#include <climits>
 #include "AluControl.hpp"
 #include "InstDecoder.hpp"
 
@@ -26,6 +27,35 @@ AluOut runAlu(AluType sel, int32_t r1, int32_t r2){
     int32_t sraOut = (r1 >> (r2 & 0x1f));
     int32_t sltOut = (r1 < r2);
     int32_t sltuOut = (static_cast<uint32_t>(r1) < static_cast<uint32_t>(r2));
+
+    int64_t s1 = r1;
+    int64_t s2 = r2;
+    uint64_t z1 = u1;
+    uint64_t z2 = u2;
+    int32_t mul_out = static_cast<int32_t>(s1 * s2);
+    int32_t mulh_out = static_cast<int32_t>((s1 * s2) >> 32);
+    int32_t mulsu_out = static_cast<int32_t>((s1 *z2) >> 32);
+    int32_t mulu_out = static_cast<int32_t>((z1 * z2) >> 32);
+    int32_t div_out;
+    if (r2 == 0 ) {
+        div_out = -1;
+    } else if (r1 == INT32_MIN && r2 == -1) {
+        div_out = INT32_MIN;
+    } else {
+        div_out = r1 / r2;
+    }
+
+    int32_t divu_out = (r2 == 0) ? 0xFFFFFFFF : static_cast<uint32_t>(r1) / static_cast<uint32_t>(r2);
+    int32_t rem_out;
+    if (r2 == 0) {
+        rem_out = r1;
+    } else if (r1 == INT32_MIN && r2 == -1) {
+        rem_out = 0;
+    } else {
+        rem_out = r1 % r2;
+    }
+
+    int32_t remu_out = (r2 == 0) ? static_cast<uint32_t>(r1) : static_cast<uint32_t>(r1) % static_cast<uint32_t>(r2);
 
     switch(sel)
     {
@@ -70,9 +100,42 @@ AluOut runAlu(AluType sel, int32_t r1, int32_t r2){
             a.result = sltuOut;
             break;
         }
+        case AluType::ALU_mul: {
+            a.result = mul_out;
+            break;
+        }
+        case AluType::ALU_mulh: {
+            a.result = mulh_out;
+            break;
+        }case AluType::ALU_mulsu: {
+            a.result = mulsu_out;
+            break;
+        }
+        case AluType::ALU_mulu: {
+            a.result = mulu_out;
+            break;
+        }
+        case AluType::ALU_div: {
+            a.result = div_out;
+            break;
+        }
+        case AluType::ALU_divu: {
+            a.result = divu_out;
+            break;
+        }
+        case AluType::ALU_rem: {
+            a.result = rem_out;
+            break;
+        }
+        case AluType::ALU_remu: {
+            a.result = remu_out;
+            break;
+        }
         case AluType::Invalid:{
             a.result = static_cast<int32_t>(addOut);
+            break;
         }
+        
 
 
     }

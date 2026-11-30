@@ -20,49 +20,80 @@ AluType runAluControl(DecodedInstr d, uint32_t instr)
                     if(d.funct7 == 0x00){
                         sel = AluType::ALU_add;
                     }
+                    else if (d.funct7 == 0x01) {
+                        sel = AluType::ALU_mul;
+                    }
                     else{
                         sel = AluType::ALU_sub;
                     }
                     break;
                 }
-                case 0x4:{
-                    sel = AluType::ALU_xor;
-                    break;
-                }
-                case 0x6:{
-                    sel = AluType::ALU_or;
-                    break;
-                }
-                case 0x7:{
-                    sel = AluType::ALU_and;
-                    break;
-                }
                 case 0x1:{
-                    sel = AluType::ALU_sll;
+                    if (d.funct7 == 0x01) {
+                        sel = AluType::ALU_mulh;
+                    } 
+                    else {
+                        sel = AluType::ALU_sll;
+                    }
+                    break;
+                }
+                case 0x2:
+                {
+                    if (d.funct7 == 0x01) {
+                        sel = AluType::ALU_mulsu;
+                    } else {
+                       sel = AluType::ALU_slt;
+                    }
+                    break;
+                }
+                case 0x3:
+                {
+                    if (d.funct7 == 0x01) {
+                        sel = AluType::ALU_mulu;
+                    } else {
+                        sel = AluType::ALU_sltu;
+                    }
+                    break;
+                }
+                case 0x4:{
+                    if (d.funct7 == 0x01) {
+                        sel = AluType::ALU_div;
+                    } else {
+                        sel = AluType::ALU_xor;
+                    }
                     break;
                 }
                 case 0x5:
                 {
                     if(d.funct7 == 0x00){
                         sel = AluType::ALU_srl;
+                    } else if (d.funct7 == 0x01) {
+                        sel = AluType::ALU_divu;
                     }
                     else{
                         sel = AluType::ALU_sra;
                     }
                     break;
                 }
-                case 0x2:
-                {
-                    sel = AluType::ALU_slt;
+                case 0x6:{
+                    if (d.funct7 == 0x01) {
+                        sel = AluType::ALU_rem;
+                    } else {
+                        sel = AluType::ALU_or;
+                    }
                     break;
                 }
-                case 0x3:
-                {
-                    sel = AluType::ALU_sltu;
+                case 0x7:{
+                    if (d.funct7 == 0x01) {
+                        sel = AluType::ALU_remu;
+                    } else {
+                        sel = AluType::ALU_and;
+                    }                    
                     break;
                 }
-
+                
             }
+            break;
         }
         case 0b0010011:
         {
@@ -108,6 +139,7 @@ AluType runAluControl(DecodedInstr d, uint32_t instr)
                 }
                 
             }
+            break;
         }
         case 0b0000011:
         {

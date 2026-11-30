@@ -13,13 +13,20 @@ void step(CpuState& state)
     DecodedInstr d  = decode(instr);
     ControlSignal cs = runControl(d);
     AluType sel = runAluControl(d, instr);
+
+
     int32_t r1 = static_cast<int32_t>(state.regs[d.rs1]);
     int32_t r2 = static_cast<int32_t>(state.regs[d.rs2]);
-    AluOut ao = runAlu(sel, r1, (cs.aluSrc) ? d.imm : r2 );
+    
+    int32_t aluA = r1;
+    if (d.opcode == 0b0010111) aluA = static_cast<int32_t>(state.pc);
+    else if (d.opcode == 0b0110111) aluA = 0;
+
+    AluOut ao = runAlu(sel, aluA, (cs.aluSrc) ? d.imm : r2 );
     int32_t memRes = readMem(state, cs, d, ao.result);
     writeMem(state, cs, d, r2, ao.result);
-    bool bt = decBranch(state, cs, d, r1, r2);
-    int32_t branchTarget = calcBtarget(state, cs, ao, r1, d);
+    bool bt = decBranch(cs, d, r1, r2);
+    int32_t branchTarget = calcBtarget(state, cs, r1, d);
     int32_t regData = ao.result;
     if(cs.memToReg){
         regData = memRes; 
@@ -28,7 +35,7 @@ void step(CpuState& state)
         regData = state.pc + 4;
     }
     writeReg(state,cs, d, regData);
-    updatePc(state, cs, branchTarget, bt);
+    updatePc(state, branchTarget, bt);
     if (cs.halt) {
         state.halted = 1;
     }

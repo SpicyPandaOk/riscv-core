@@ -16,7 +16,7 @@ struct CpuState{
     bool halted = false;
 };
 
-bool decBranch(CpuState& state, ControlSignal cs, DecodedInstr d, int32_t r1, int32_t r2){
+bool decBranch(ControlSignal cs, DecodedInstr d, int32_t r1, int32_t r2){
     bool bt = false;
     if(cs.jump || cs.jalr){
         bt = true;
@@ -54,7 +54,7 @@ bool decBranch(CpuState& state, ControlSignal cs, DecodedInstr d, int32_t r1, in
 }
 
 
-void updatePc(CpuState& state, ControlSignal cs, uint32_t branchTarget, bool bt){
+void updatePc(CpuState& state, uint32_t branchTarget, bool bt){
     if(bt){
         state.pc = branchTarget;
     }
@@ -63,7 +63,7 @@ void updatePc(CpuState& state, ControlSignal cs, uint32_t branchTarget, bool bt)
     }
 }
 
-int32_t calcBtarget(CpuState& state, ControlSignal cs, AluOut ao, int32_t r1, DecodedInstr d){
+int32_t calcBtarget(CpuState& state, ControlSignal cs, int32_t r1, DecodedInstr d){
     int32_t bTarget = 0;
     if(cs.jalr){
         bTarget = (d.imm + r1); 
