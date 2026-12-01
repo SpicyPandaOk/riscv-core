@@ -21,6 +21,9 @@ rtl:
 rtl-test:
 	$(MAKE) -C docs test
 
+uvm:
+	$(MAKE) -C docs uvm PROGRAM=../sw/$(PROGRAM).asm
+
 
 cpp-run: assemble
 	$(MAKE) -C sw/simulator
