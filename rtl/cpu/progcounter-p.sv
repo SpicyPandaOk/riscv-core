@@ -3,7 +3,7 @@ module prog_counter(
     input stall, halt,
     input [31:0] target,
     output reg [31:0] addr,
-    output logic [31:0] next_pc;
+    output logic [31:0] next_pc
 );
 
 
