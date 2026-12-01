@@ -18,7 +18,7 @@ logic [31:0] dmem_rdata;
 logic [31:0] imem_rdata;
 
 
-cpu dut (
+cpu cpu_i (
     .clk(clk_i),
     .rst(rst_i),
     .imem_rdata(imem_rdata),

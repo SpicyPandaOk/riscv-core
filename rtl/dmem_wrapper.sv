@@ -22,8 +22,10 @@ module dmem_wrap #(parameter AW = 9) (
         .addr0(addr[AW+1:2]), .din0(wdata), .dout0(rdata),
         .clk1(clk), .csb1(1'b1), .addr1('0), .dout1()
     );
+    initial $display("%m: using sky130 SRAM MACRO");
+
 `else
-    logic [31:0] mem [0:(1 << AW) - 1];
+    logic [31:0] mem [0:(1 << AW) - 1] = '{default: '0};
     logic [31:0] rdata_q;
     always_ff @(posedge clk) begin
         for (int i = 0; i < 4; i++) begin
@@ -34,5 +36,27 @@ module dmem_wrap #(parameter AW = 9) (
         rdata_q <= mem[addr[AW+1:2]];
     end
     assign rdata = rdata_q;
+    initial $display("%m: using behavioral memory");
+
+`endif
+`ifndef SYNTHESIS
+    function automatic logic  [31:0] peek(input int word);
+    `ifdef USE_SRAM_MACRO
+        return u_sram.mem[word];
+    `else
+        return mem[word];
+    `endif
+    endfunction
+`endif
+`ifndef SYNTHESIS
+    initial begin
+        string data_file;
+        `ifdef USE_SRAM_MACRO
+            foreach(u_sram.mem[i]) u_sram.mem[i] = '0;
+            if ($value$plusargs("DATA=%s", data_file)) $readmemh(data_file, u_sram.mem);
+        `else
+            if ($value$plusargs("DATA=%s", data_file)) $readmemh(data_file, mem);
+        `endif
+    end
 `endif
 endmodule

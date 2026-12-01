@@ -27,6 +27,7 @@ module imem_wrap #(parameter AW = 9) (
 
     .clk1(clk), .csb1(1'b0), .addr1(addr[AW+1:2]), .dout1(rdata)
     );
+    initial $display("%m: using sky130 SRAM MACRO");
 `else 
     logic [31:0] mem [0:(1<<AW) - 1];
     logic [31:0] rdata_q;
@@ -35,12 +36,12 @@ module imem_wrap #(parameter AW = 9) (
         rdata_q <= mem[addr[AW+1:2]];
     end
     assign rdata = rdata_q;
-
+    initial $display("%m: using behavioral memory");
 
     
 
 `endif
-'ifndef SYNTHESIS
+`ifndef SYNTHESIS
     initial begin
         string prog;
         if ($value$plusargs("PROG=%s", prog)) begin
@@ -50,6 +51,8 @@ module imem_wrap #(parameter AW = 9) (
                 $readmemh(prog, mem);
             `endif
         end
-    `endif
+    end
+
+`endif
 
 endmodule
