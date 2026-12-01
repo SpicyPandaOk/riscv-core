@@ -13,4 +13,3 @@
 ../rtl/chip_top.sv
 ../rtl/dmem_wrapper.sv
 ../rtl/imem_wrapper.sv
-../rtl/sky130_sram_2kbyte_1rw1r_32x512_8.v

@@ -19,6 +19,8 @@ module cpu (
     reg [31:0] IF_ID_instr;
     reg IF_ID_branch_taken;
 
+    logic IF_ID_valid, ID_EX_valid, EX_MEM_valid, MEM_WB_valid;
+
     reg [31:0] ID_EX_pc;
     reg [31:0] ID_EX_r1, ID_EX_r2;
     reg [4:0] ID_EX_rs1, ID_EX_rs2, ID_EX_rd;
@@ -30,6 +32,7 @@ module cpu (
     reg ID_EX_branch_taken;
     reg ID_EX_high;
     reg ID_EX_halt;
+    logic [31:0] ID_EX_instr;
 
 
 
@@ -43,12 +46,14 @@ module cpu (
     reg [31:0] EX_MEM_branch_target;
     reg EX_MEM_high;
     reg EX_MEM_halt;
+    logic [31:0] EX_MEM_instr;
 
     reg [31:0] MEM_WB_ALU_result, MEM_WB_read_data, MEM_WB_pc;
     reg [4:0] MEM_WB_rd;
     reg MEM_WB_reg_write, MEM_WB_mem_to_reg, MEM_WB_jump;
     reg MEM_WB_high;
     reg MEM_WB_halt;
+    logic [31:0] MEM_WB_instr;
 
     localparam R_type = 3'd0, I_type = 3'd1, S_type = 3'd2, B_type = 3'd3, U_type = 3'd4, J_type = 3'd5;
 
@@ -362,6 +367,7 @@ module cpu (
             IF_ID_pc <= 32'hFFFF_FFFF;
             IF_ID_instr <= 32'b0;
             IF_ID_branch_taken <= 1'b0;
+            IF_ID_valid <= 1'b0;
 
             ID_EX_pc <= 32'hFFFF_FFFF;
             ID_EX_reg_write <= 1'b0;
@@ -376,6 +382,10 @@ module cpu (
             ID_EX_branch_taken <= 1'b0;
             ID_EX_high <= 1'b0;
             ID_EX_halt <= 1'b0;
+            ID_EX_valid <= 1'b0;
+            ID_EX_instr <= 32'b0;
+
+
 
             EX_MEM_ALU_result    <= 32'b0;
             EX_MEM_r2            <= 32'b0;
@@ -398,7 +408,8 @@ module cpu (
             EX_MEM_data_write <= 1'b0;
             EX_MEM_data_read <= 1'b0;
             EX_MEM_reg_write <= 1'b0;
-
+            EX_MEM_valid <= 1'b0;
+            EX_MEM_instr <= 32'b0;
 
             MEM_WB_pc           <= 32'hFFFF_FFFF;
             MEM_WB_reg_write <= 1'b0;
@@ -406,6 +417,8 @@ module cpu (
             MEM_WB_jump <= 1'b0;
             MEM_WB_high <= 1'b0;
             MEM_WB_halt <= 1'b0;
+            MEM_WB_valid <= 1'b0;
+            MEM_WB_instr <= 32'b0;
         end
         else begin
           
@@ -432,6 +445,8 @@ module cpu (
 			EX_MEM_reg_write    <= ID_EX_reg_write;
             EX_MEM_data_read    <= ID_EX_data_read;
             EX_MEM_data_write   <= ID_EX_data_write;
+            EX_MEM_valid <= ID_EX_valid;
+            EX_MEM_instr <= ID_EX_instr;
             
               
             MEM_WB_ALU_result    <= EX_MEM_ALU_result;
@@ -443,14 +458,15 @@ module cpu (
             MEM_WB_jump          <= EX_MEM_jump;
             MEM_WB_high <= EX_MEM_high;
             MEM_WB_halt <= EX_MEM_halt;
-          
-          
+            MEM_WB_valid <= EX_MEM_valid;
+            MEM_WB_instr <= EX_MEM_instr;
           
             if(flush) begin
               
                 IF_ID_instr <= 32'b0;
                 IF_ID_pc <= 32'hFFFF_FFFF;
                 IF_ID_branch_taken <= 1'b0;
+                IF_ID_valid <= 1'b0;
 
                 ID_EX_reg_write <= 1'b0;
                 ID_EX_data_write <= 1'b0;
@@ -474,7 +490,8 @@ module cpu (
                 ID_EX_branch_taken <= 1'b0;
                 ID_EX_high <= 1'b0;
                 ID_EX_halt <= 1'b0;
-              	
+                ID_EX_valid <= 1'b0;
+              	ID_EX_instr <= 32'b0;
             end
 
             else if(stall) begin
@@ -489,17 +506,22 @@ module cpu (
                 ID_EX_jalr       <= 1'b0;
                 ID_EX_high <= 1'b0;
                 ID_EX_halt <= 1'b0;
+                ID_EX_valid <= 1'b0;
+                ID_EX_instr <= 32'b0;
 
                 EX_MEM_reg_write <= ID_EX_reg_write;
                 EX_MEM_data_read <= ID_EX_data_read;
                 EX_MEM_data_write <= ID_EX_data_write;
                 EX_MEM_high <= ID_EX_high;
                 EX_MEM_halt <= ID_EX_halt;
+                EX_MEM_valid <= ID_EX_valid;
+                EX_MEM_instr <= ID_EX_instr;
            end
            else begin
             	IF_ID_pc         <= pc;
                 IF_ID_instr      <= imem_rdata;
                 IF_ID_branch_taken <= branch_taken;
+                IF_ID_valid <= 1'b1;
 
                 // ID_EX Stage Update
                 ID_EX_pc         <= IF_ID_pc;
@@ -524,6 +546,8 @@ module cpu (
                 ID_EX_branch_taken <= IF_ID_branch_taken;
                 ID_EX_high <= high;
                 ID_EX_halt <= halt;
+                ID_EX_valid <= IF_ID_valid;
+                ID_EX_instr <= IF_ID_instr;
 
 
                 //EX_MEM control signals

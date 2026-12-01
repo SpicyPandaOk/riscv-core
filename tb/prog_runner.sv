@@ -15,6 +15,18 @@ chip_top dut (
 );
 
 
+always_ff @(posedge clk) begin
+    if (!rst && dut.cpu_i.MEM_WB_valid) begin
+        $display("TRACE pc=%08h instr=%08h %s",
+            dut.cpu_i.MEM_WB_pc,
+            dut.cpu_i.MEM_WB_instr,
+            (dut.cpu_i.MEM_WB_reg_write && dut.cpu_i.MEM_WB_rd != 0) ? 
+            $sformatf("x%0d <= %0d", dut.cpu_i.MEM_WB_rd, $signed(dut.cpu_i.wb_data))
+            : "");
+    end
+end
+
+
 task startup;
     rst = 1;
     clk = 0;
