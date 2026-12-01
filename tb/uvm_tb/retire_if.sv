@@ -18,7 +18,7 @@ interface retire_if (input logic clk, rst);
         default input #1step;
         input valid, reg_write, store_we, store_be,
               rd, reg_data, pc, instr, store_addr,
-              store_data, rst;
+              store_data, rst, halt;
     endclocking
 
     modport mon(clocking cb, input rst);
