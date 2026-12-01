@@ -1,1 +1,16 @@
-../tb/my_run.sv
+../tb/prog_runner.sv
+../rtl/cpu/alu-p.sv
+../rtl/cpu/alucontrol-p.sv
+../rtl/cpu/branchpredict-p.sv
+../rtl/cpu/control-p.sv
+../rtl/cpu/cpu-p.sv
+../rtl/cpu/forwardunit-p.sv
+../rtl/cpu/hazarddetect-p.sv
+../rtl/cpu/instdecoder-p.sv
+../rtl/cpu/ops-p.sv
+../rtl/cpu/progcounter-p.sv
+../rtl/cpu/registers-p.sv
+../rtl/chip_top.sv
+../rtl/dmem_wrapper.sv
+../rtl/imem_wrapper.sv
+../rtl/sky130_sram_2kbyte_1rw1r_32x512_8.v
