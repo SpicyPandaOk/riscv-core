@@ -1,88 +1,128 @@
 
 module cpu (
-    input clk, rst,
+    input  logic                    clk, rst,
 
     // the input instruction from imem
-    input [31:0] imem_rdata,
+    input  logic [31:0] imem_rdata,
     output logic [13:0] imem_addr,
 
-    input [31:0] dmem_rdata,
+    input  logic [31:0] dmem_rdata,
     output logic [13:0] dmem_addr,
     output logic [31:0] dmem_wdata,
-    output logic dmem_we, dmem_re,
-    output logic [3:0] dmem_be,
-    output halted
-
+    output logic        dmem_we,
+    output logic        dmem_re,
+    output logic [3:0]  dmem_be,
+    output logic        halted
 );
-
-    reg [31:0] IF_ID_pc;
-    reg [31:0] IF_ID_instr;
-    reg IF_ID_branch_taken;
-
-    logic IF_ID_valid, ID_EX_valid, EX_MEM_valid, MEM_WB_valid;
-
-    reg [31:0] ID_EX_pc;
-    reg [31:0] ID_EX_r1, ID_EX_r2;
-    reg [4:0] ID_EX_rs1, ID_EX_rs2, ID_EX_rd;
-    reg[31:0] ID_EX_imm;
-    reg[2:0] ID_EX_funct3;
-    reg [6:0] ID_EX_funct7, ID_EX_opcode;
-    reg ID_EX_reg_write, ID_EX_mem_to_reg, ID_EX_data_read, ID_EX_data_write, ID_EX_branch, ID_EX_jump, ID_EX_jalr, ID_EX_ALU_src;
-    reg [4:0] ID_EX_ALU_sel;
-    reg ID_EX_branch_taken;
-    reg ID_EX_high;
-    reg ID_EX_halt;
-    logic [31:0] ID_EX_instr;
-
-
-
-    reg [31:0] EX_MEM_ALU_result, EX_MEM_r2, EX_MEM_addr, EX_MEM_pc;
-    reg [4:0] EX_MEM_rd;
-    reg [2:0] EX_MEM_funct3;
-    reg EX_MEM_reg_write, EX_MEM_mem_to_reg, EX_MEM_data_read, EX_MEM_data_write, EX_MEM_branch, EX_MEM_jump, EX_MEM_jalr,  EX_MEM_zero, EX_MEM_overflow, EX_MEM_negative;
-    reg EX_MEM_branch_taken;
-    reg EX_MEM_real_branch_taken;
-    reg [31:0] EX_MEM_real_branch_target;
-    reg [31:0] EX_MEM_branch_target;
-    reg EX_MEM_high;
-    reg EX_MEM_halt;
-    logic [31:0] EX_MEM_instr;
-
-    reg [31:0] MEM_WB_ALU_result, MEM_WB_read_data, MEM_WB_pc;
-    reg [4:0] MEM_WB_rd;
-    reg MEM_WB_reg_write, MEM_WB_mem_to_reg, MEM_WB_jump;
-    reg MEM_WB_high;
-    reg MEM_WB_halt;
-    logic [31:0] MEM_WB_instr;
 
     localparam R_type = 3'd0, I_type = 3'd1, S_type = 3'd2, B_type = 3'd3, U_type = 3'd4, J_type = 3'd5;
 
+    logic        reg_write, mem_to_reg;
+    logic        data_read, data_write;
+    logic        branch, jump, jalr;
+    logic        ALU_src, zero, overflow;
+    logic        negative;
+    logic        flush;
+    logic        halt;
+    logic [2:0]  funct3, inst_type;
+    logic [4:0]  rs1, rs2, rd, sel;
+    logic [6:0]  funct7, opcode;
+    logic [31:0] pc, r1, r2, imm, result;
 
-    wire [31:0] pc, r1, r2, imm, result;
-    wire [4:0] rs1, rs2, rd, sel;
-    wire [2:0] funct3, inst_type;
-    wire [6:0] funct7, opcode;
-    wire reg_write, mem_to_reg, data_read, data_write, branch, jump, jalr, ALU_src, zero, overflow, negative;
-    wire flush;
-    wire halt;
+   
+   
+   
+
+    logic        IF_ID_valid;
+    logic        IF_ID_branch_taken;
+    logic [31:0] IF_ID_pc;
+    logic [31:0] IF_ID_instr;
+    
+
+    logic        ID_EX_branch_taken;
+    logic        ID_EX_high;
+    logic        ID_EX_halt;
+    logic        ID_EX_reg_write, ID_EX_mem_to_reg;
+    logic        ID_EX_data_read, ID_EX_data_write;
+    logic        ID_EX_branch, ID_EX_jump, ID_EX_jalr;
+    logic        ID_EX_ALU_src;
+    logic        ID_EX_valid;
+    logic [2:0]  ID_EX_funct3;
+    logic [4:0]  ID_EX_rs1, ID_EX_rs2, ID_EX_rd; 
+    logic [4:0]  ID_EX_ALU_sel;
+    logic [6:0]  ID_EX_funct7, ID_EX_opcode;
+    logic [31:0] ID_EX_pc;
+    logic [31:0] ID_EX_r1, ID_EX_r2;
+    logic [31:0] ID_EX_imm;
+    logic [31:0] ID_EX_instr;
+   
+
+    
+   
 
 
-    reg [1:0] fwd_a, fwd_b;
-    reg [31:0] alu_a, alu_a_reg, alu_b, alu_b_reg;
-    reg[31:0] wb_data;
-    wire stall;
+    logic        EX_MEM_st_we;
+    logic        EX_MEM_valid;
+    logic        EX_MEM_high;
+    logic        EX_MEM_halt;
+    logic        EX_MEM_reg_write;
+    logic        EX_MEM_mem_to_reg;
+    logic        EX_MEM_data_read;
+    logic        EX_MEM_data_write;
+    logic        EX_MEM_branch;
+    logic        EX_MEM_jump, EX_MEM_jalr;
+    logic        EX_MEM_zero, EX_MEM_overflow;
+    logic        EX_MEM_negative;
+    logic        EX_MEM_branch_taken;
+    logic        EX_MEM_real_branch_taken;
+    logic [2:0]  EX_MEM_funct3;
+    logic [3:0]  EX_MEM_st_be;
+    logic [4:0]  EX_MEM_rd;
+    logic [31:0] EX_MEM_ALU_result, EX_MEM_r2;
+    logic [31:0] EX_MEM_addr, EX_MEM_pc;
+    logic [31:0] EX_MEM_real_branch_target;
+    logic [31:0] EX_MEM_branch_target;
+    logic [31:0] EX_MEM_instr;
+    logic [31:0] EX_MEM_st_addr;
+    logic [31:0] EX_MEM_st_data;
 
 
-    reg [31:0] branch_target;
-    reg [31:0] real_branch_target;
-    reg branch_taken;
-    reg real_branch_taken;
+    logic        MEM_WB_st_we;
+    logic        MEM_WB_reg_write;
+    logic        MEM_WB_mem_to_reg;
+    logic        MEM_WB_jump;
+    logic        MEM_WB_high;
+    logic        MEM_WB_halt;
+    logic        MEM_WB_valid;
+    logic [3:0]  MEM_WB_st_be;
+    logic [4:0]  MEM_WB_rd;
+    logic [31:0] MEM_WB_ALU_result;
+    logic [31:0] MEM_WB_read_data, MEM_WB_pc;
+    logic [31:0] MEM_WB_instr;
+    logic [31:0] MEM_WB_st_addr;
+    logic [31:0] MEM_WB_st_data;
 
-    reg [31:0] pc_branch_target;
 
-    reg high;
-    reg r1_unsigned;
-    reg r2_unsigned;
+
+    
+
+    logic        stall;
+    logic [1:0]  fwd_a, fwd_b;
+    logic [31:0] alu_a, alu_a_reg, alu_b, alu_b_reg;
+    logic [31:0] wb_data;
+    
+
+    logic        branch_taken;
+    logic        real_branch_taken;
+    logic        branch_flush_ind;
+    logic [31:0] branch_target;
+    logic [31:0] real_branch_target;
+    logic [31:0] pc_branch_target;
+
+
+    logic high;
+    logic r1_unsigned;
+    logic r2_unsigned;
 
 
     logic [31:0] dmem_rdata_processed;
@@ -93,9 +133,10 @@ module cpu (
     
     assign ex_off = result[1:0];
     assign mem_off = EX_MEM_addr[1:0];
-
-
     assign halted = MEM_WB_halt;
+    assign branch_flush_ind = (ID_EX_branch) & (real_branch_taken ^ ID_EX_branch_taken);
+    assign flush = branch_flush_ind || ID_EX_jump || ID_EX_jalr || ID_EX_halt;
+
 
     always@(*) begin
         imem_addr = next_pc[13:0];
@@ -241,12 +282,230 @@ module cpu (
         endcase
     end
 
-    wire branch_flush_ind;
 
-    assign branch_flush_ind = (ID_EX_branch) & (real_branch_taken ^ ID_EX_branch_taken);
     
-    assign flush = branch_flush_ind || ID_EX_jump || ID_EX_jalr || ID_EX_halt;
 
+    always@(posedge clk) begin
+        if(rst) begin
+            IF_ID_pc <= 32'hFFFF_FFFF;
+            IF_ID_instr <= 32'b0;
+            IF_ID_branch_taken <= 1'b0;
+            IF_ID_valid <= 1'b0;
+
+            ID_EX_pc <= 32'hFFFF_FFFF;
+            ID_EX_reg_write <= 1'b0;
+            ID_EX_data_write <= 1'b0;
+            ID_EX_mem_to_reg <= 1'b0;
+            ID_EX_data_read <= 1'b0;
+            ID_EX_branch <= 1'b0;
+            ID_EX_jump <= 1'b0;
+            ID_EX_jalr <= 1'b0;
+            ID_EX_ALU_src <= 1'b0;
+            ID_EX_ALU_sel <= 5'b0;
+            ID_EX_branch_taken <= 1'b0;
+            ID_EX_high <= 1'b0;
+            ID_EX_halt <= 1'b0;
+            ID_EX_valid <= 1'b0;
+            ID_EX_instr <= 32'b0;
+
+
+
+            EX_MEM_ALU_result    <= 32'b0;
+            EX_MEM_r2            <= 32'b0;
+            EX_MEM_addr          <= 32'b0;
+            EX_MEM_funct3        <= 3'b0;
+            EX_MEM_rd            <= 5'b0;
+            EX_MEM_mem_to_reg    <= 1'b0;
+            EX_MEM_branch        <= 1'b0;
+            EX_MEM_jump          <= 1'b0;
+            EX_MEM_jalr          <= 1'b0;
+            EX_MEM_branch_taken  <= 1'b0;
+            EX_MEM_zero          <= 1'b0;
+            EX_MEM_overflow      <= 1'b0;
+            EX_MEM_negative      <= 1'b0;
+            EX_MEM_real_branch_target <= 1'b0;
+            EX_MEM_branch_target <= 1'b0;
+            EX_MEM_pc            <= 32'hFFFF_FFFF;
+            EX_MEM_high <= 1'b0;
+            EX_MEM_halt <= 1'b0;
+            EX_MEM_data_write <= 1'b0;
+            EX_MEM_data_read <= 1'b0;
+            EX_MEM_reg_write <= 1'b0;
+            EX_MEM_valid <= 1'b0;
+            EX_MEM_instr <= 32'b0;
+            EX_MEM_st_we <= 1'b0;
+            EX_MEM_st_be <= 4'b0;
+            EX_MEM_st_addr <= 32'b0;
+            EX_MEM_st_data <= 32'b0;
+
+
+            MEM_WB_pc           <= 32'hFFFF_FFFF;
+            MEM_WB_reg_write <= 1'b0;
+            MEM_WB_mem_to_reg <= 1'b0;
+            MEM_WB_jump <= 1'b0;
+            MEM_WB_high <= 1'b0;
+            MEM_WB_halt <= 1'b0;
+            MEM_WB_valid <= 1'b0;
+            MEM_WB_instr <= 32'b0;
+            MEM_WB_st_we <= 1'b0;
+            MEM_WB_st_be <= 4'b0;
+            MEM_WB_st_addr <= 32'b0;
+            MEM_WB_st_data <= 32'b0;
+        end
+        else begin
+          
+          
+          	EX_MEM_ALU_result    <= result;
+            EX_MEM_r2            <= alu_b_reg;
+            EX_MEM_addr          <= result;
+            EX_MEM_funct3        <= ID_EX_funct3;
+            EX_MEM_rd            <= ID_EX_rd;
+            EX_MEM_mem_to_reg    <= ID_EX_mem_to_reg;
+            EX_MEM_branch        <= ID_EX_branch;
+            EX_MEM_jump          <= ID_EX_jump;
+            EX_MEM_jalr          <= ID_EX_jalr;
+            EX_MEM_branch_taken  <= ID_EX_branch_taken;
+            EX_MEM_real_branch_taken <= real_branch_taken;
+            EX_MEM_zero          <= zero;
+            EX_MEM_overflow      <= overflow;
+            EX_MEM_negative      <= negative;
+            EX_MEM_branch_target <= branch_target;
+            EX_MEM_real_branch_target <= real_branch_target;
+            EX_MEM_pc            <= ID_EX_pc;
+            EX_MEM_high <= ID_EX_high;
+            EX_MEM_halt <= ID_EX_halt;
+			EX_MEM_reg_write    <= ID_EX_reg_write;
+            EX_MEM_data_read    <= ID_EX_data_read;
+            EX_MEM_data_write   <= ID_EX_data_write;
+            EX_MEM_valid <= ID_EX_valid;
+            EX_MEM_instr <= ID_EX_instr;
+            EX_MEM_st_we <= dmem_we;
+            EX_MEM_st_be <= dmem_be;
+            EX_MEM_st_addr <= dmem_addr;
+            EX_MEM_st_data <= dmem_wdata;
+            
+              
+            MEM_WB_ALU_result    <= EX_MEM_ALU_result;
+            MEM_WB_read_data     <= dmem_rdata_processed;
+            MEM_WB_rd            <= EX_MEM_rd;
+            MEM_WB_reg_write     <= EX_MEM_reg_write;
+            MEM_WB_mem_to_reg    <= EX_MEM_mem_to_reg;
+            MEM_WB_pc            <= EX_MEM_pc;
+            MEM_WB_jump          <= EX_MEM_jump;
+            MEM_WB_high <= EX_MEM_high;
+            MEM_WB_halt <= EX_MEM_halt;
+            MEM_WB_valid <= EX_MEM_valid;
+            MEM_WB_instr <= EX_MEM_instr;
+            MEM_WB_st_we <= EX_MEM_st_we;
+            MEM_WB_st_be <= EX_MEM_st_be;
+            MEM_WB_st_data <= EX_MEM_st_data;
+            MEM_WB_st_addr <= EX_MEM_st_addr;
+          
+            if(flush) begin
+              
+                IF_ID_instr <= 32'b0;
+                IF_ID_pc <= 32'hFFFF_FFFF;
+                IF_ID_branch_taken <= 1'b0;
+                IF_ID_valid <= 1'b0;
+
+                ID_EX_reg_write <= 1'b0;
+                ID_EX_data_write <= 1'b0;
+                ID_EX_mem_to_reg <= 1'b0;
+                ID_EX_data_read <= 1'b0;
+                ID_EX_branch <= 1'b0;
+                ID_EX_jump <= 1'b0;
+                ID_EX_jalr <= 1'b0;
+                ID_EX_ALU_src <= 1'b0;
+                ID_EX_ALU_sel <= 5'b0;
+              	ID_EX_pc <= 32'hFFFF_FFFF;
+                ID_EX_r1 <= 32'b0;
+                ID_EX_r2 <= 32'b0;
+                ID_EX_rs1 <= 5'b0;
+                ID_EX_rs2 <= 5'b0;
+                ID_EX_rd <= 5'b0;
+                ID_EX_imm <= 32'b0;
+                ID_EX_funct3 <= 3'b0;
+                ID_EX_funct7 <= 7'b0;
+                ID_EX_opcode <= 7'b0;
+                ID_EX_branch_taken <= 1'b0;
+                ID_EX_high <= 1'b0;
+                ID_EX_halt <= 1'b0;
+                ID_EX_valid <= 1'b0;
+              	ID_EX_instr <= 32'b0;
+            end
+
+            else if(stall) begin
+                IF_ID_pc         <= IF_ID_pc;
+                IF_ID_instr      <= IF_ID_instr;
+
+                ID_EX_reg_write  <= 1'b0;
+                ID_EX_data_write <= 1'b0;
+                ID_EX_data_read  <= 1'b0;
+                ID_EX_branch     <= 1'b0;
+                ID_EX_jump       <= 1'b0;
+                ID_EX_jalr       <= 1'b0;
+                ID_EX_high <= 1'b0;
+                ID_EX_halt <= 1'b0;
+                ID_EX_valid <= 1'b0;
+                ID_EX_instr <= 32'b0;
+
+                EX_MEM_reg_write <= ID_EX_reg_write;
+                EX_MEM_data_read <= ID_EX_data_read;
+                EX_MEM_data_write <= ID_EX_data_write;
+                EX_MEM_high <= ID_EX_high;
+                EX_MEM_halt <= ID_EX_halt;
+                EX_MEM_valid <= ID_EX_valid;
+                EX_MEM_instr <= ID_EX_instr;
+                EX_MEM_st_we <= dmem_we;
+                EX_MEM_st_be <= dmem_be;
+                EX_MEM_st_addr <= dmem_addr;
+                EX_MEM_st_data <= dmem_wdata;
+           end
+           else begin
+            	IF_ID_pc         <= pc;
+                IF_ID_instr      <= imem_rdata;
+                IF_ID_branch_taken <= branch_taken;
+                IF_ID_valid <= 1'b1;
+
+                // ID_EX Stage Update
+                ID_EX_pc         <= IF_ID_pc;
+                ID_EX_r1         <= r1;
+                ID_EX_r2         <= r2;
+                ID_EX_rs1        <= rs1;
+                ID_EX_rs2        <= rs2;
+                ID_EX_rd         <= rd;
+                ID_EX_imm        <= imm;
+                ID_EX_funct3     <= funct3;
+                ID_EX_funct7     <= funct7;
+                ID_EX_opcode     <= opcode;
+                ID_EX_reg_write  <= reg_write;
+                ID_EX_mem_to_reg <= mem_to_reg;
+                ID_EX_data_read  <= data_read;
+                ID_EX_data_write <= data_write;
+                ID_EX_branch     <= branch;
+                ID_EX_jump       <= jump;
+                ID_EX_jalr       <= jalr;
+                ID_EX_ALU_src    <= ALU_src;
+                ID_EX_ALU_sel    <= sel;
+                ID_EX_branch_taken <= IF_ID_branch_taken;
+                ID_EX_high <= high;
+                ID_EX_halt <= halt;
+                ID_EX_valid <= IF_ID_valid;
+                ID_EX_instr <= IF_ID_instr;
+
+
+                //EX_MEM control signals
+                
+
+              
+           end
+         	
+          
+        end
+        
+        
+
+    end
 
 
     branch_predict bpredictor (
@@ -362,206 +621,6 @@ module cpu (
 
 
 
-    always@(posedge clk) begin
-        if(rst) begin
-            IF_ID_pc <= 32'hFFFF_FFFF;
-            IF_ID_instr <= 32'b0;
-            IF_ID_branch_taken <= 1'b0;
-            IF_ID_valid <= 1'b0;
-
-            ID_EX_pc <= 32'hFFFF_FFFF;
-            ID_EX_reg_write <= 1'b0;
-            ID_EX_data_write <= 1'b0;
-            ID_EX_mem_to_reg <= 1'b0;
-            ID_EX_data_read <= 1'b0;
-            ID_EX_branch <= 1'b0;
-            ID_EX_jump <= 1'b0;
-            ID_EX_jalr <= 1'b0;
-            ID_EX_ALU_src <= 1'b0;
-            ID_EX_ALU_sel <= 5'b0;
-            ID_EX_branch_taken <= 1'b0;
-            ID_EX_high <= 1'b0;
-            ID_EX_halt <= 1'b0;
-            ID_EX_valid <= 1'b0;
-            ID_EX_instr <= 32'b0;
 
 
-
-            EX_MEM_ALU_result    <= 32'b0;
-            EX_MEM_r2            <= 32'b0;
-            EX_MEM_addr          <= 32'b0;
-            EX_MEM_funct3        <= 3'b0;
-            EX_MEM_rd            <= 5'b0;
-            EX_MEM_mem_to_reg    <= 1'b0;
-            EX_MEM_branch        <= 1'b0;
-            EX_MEM_jump          <= 1'b0;
-            EX_MEM_jalr          <= 1'b0;
-            EX_MEM_branch_taken  <= 1'b0;
-            EX_MEM_zero          <= 1'b0;
-            EX_MEM_overflow      <= 1'b0;
-            EX_MEM_negative      <= 1'b0;
-            EX_MEM_real_branch_target <= 1'b0;
-            EX_MEM_branch_target <= 1'b0;
-            EX_MEM_pc            <= 32'hFFFF_FFFF;
-            EX_MEM_high <= 1'b0;
-            EX_MEM_halt <= 1'b0;
-            EX_MEM_data_write <= 1'b0;
-            EX_MEM_data_read <= 1'b0;
-            EX_MEM_reg_write <= 1'b0;
-            EX_MEM_valid <= 1'b0;
-            EX_MEM_instr <= 32'b0;
-
-            MEM_WB_pc           <= 32'hFFFF_FFFF;
-            MEM_WB_reg_write <= 1'b0;
-            MEM_WB_mem_to_reg <= 1'b0;
-            MEM_WB_jump <= 1'b0;
-            MEM_WB_high <= 1'b0;
-            MEM_WB_halt <= 1'b0;
-            MEM_WB_valid <= 1'b0;
-            MEM_WB_instr <= 32'b0;
-        end
-        else begin
-          
-          
-          	EX_MEM_ALU_result    <= result;
-            EX_MEM_r2            <= alu_b_reg;
-            EX_MEM_addr          <= result;
-            EX_MEM_funct3        <= ID_EX_funct3;
-            EX_MEM_rd            <= ID_EX_rd;
-            EX_MEM_mem_to_reg    <= ID_EX_mem_to_reg;
-            EX_MEM_branch        <= ID_EX_branch;
-            EX_MEM_jump          <= ID_EX_jump;
-            EX_MEM_jalr          <= ID_EX_jalr;
-            EX_MEM_branch_taken  <= ID_EX_branch_taken;
-            EX_MEM_real_branch_taken <= real_branch_taken;
-            EX_MEM_zero          <= zero;
-            EX_MEM_overflow      <= overflow;
-            EX_MEM_negative      <= negative;
-            EX_MEM_branch_target <= branch_target;
-            EX_MEM_real_branch_target <= real_branch_target;
-            EX_MEM_pc            <= ID_EX_pc;
-            EX_MEM_high <= ID_EX_high;
-            EX_MEM_halt <= ID_EX_halt;
-			EX_MEM_reg_write    <= ID_EX_reg_write;
-            EX_MEM_data_read    <= ID_EX_data_read;
-            EX_MEM_data_write   <= ID_EX_data_write;
-            EX_MEM_valid <= ID_EX_valid;
-            EX_MEM_instr <= ID_EX_instr;
-            
-              
-            MEM_WB_ALU_result    <= EX_MEM_ALU_result;
-            MEM_WB_read_data     <= dmem_rdata_processed;
-            MEM_WB_rd            <= EX_MEM_rd;
-            MEM_WB_reg_write     <= EX_MEM_reg_write;
-            MEM_WB_mem_to_reg    <= EX_MEM_mem_to_reg;
-            MEM_WB_pc            <= EX_MEM_pc;
-            MEM_WB_jump          <= EX_MEM_jump;
-            MEM_WB_high <= EX_MEM_high;
-            MEM_WB_halt <= EX_MEM_halt;
-            MEM_WB_valid <= EX_MEM_valid;
-            MEM_WB_instr <= EX_MEM_instr;
-          
-            if(flush) begin
-              
-                IF_ID_instr <= 32'b0;
-                IF_ID_pc <= 32'hFFFF_FFFF;
-                IF_ID_branch_taken <= 1'b0;
-                IF_ID_valid <= 1'b0;
-
-                ID_EX_reg_write <= 1'b0;
-                ID_EX_data_write <= 1'b0;
-                ID_EX_mem_to_reg <= 1'b0;
-                ID_EX_data_read <= 1'b0;
-                ID_EX_branch <= 1'b0;
-                ID_EX_jump <= 1'b0;
-                ID_EX_jalr <= 1'b0;
-                ID_EX_ALU_src <= 1'b0;
-                ID_EX_ALU_sel <= 5'b0;
-              	ID_EX_pc <= 32'hFFFF_FFFF;
-                ID_EX_r1 <= 32'b0;
-                ID_EX_r2 <= 32'b0;
-                ID_EX_rs1 <= 5'b0;
-                ID_EX_rs2 <= 5'b0;
-                ID_EX_rd <= 5'b0;
-                ID_EX_imm <= 32'b0;
-                ID_EX_funct3 <= 3'b0;
-                ID_EX_funct7 <= 7'b0;
-                ID_EX_opcode <= 7'b0;
-                ID_EX_branch_taken <= 1'b0;
-                ID_EX_high <= 1'b0;
-                ID_EX_halt <= 1'b0;
-                ID_EX_valid <= 1'b0;
-              	ID_EX_instr <= 32'b0;
-            end
-
-            else if(stall) begin
-                IF_ID_pc         <= IF_ID_pc;
-                IF_ID_instr      <= IF_ID_instr;
-
-                ID_EX_reg_write  <= 1'b0;
-                ID_EX_data_write <= 1'b0;
-                ID_EX_data_read  <= 1'b0;
-                ID_EX_branch     <= 1'b0;
-                ID_EX_jump       <= 1'b0;
-                ID_EX_jalr       <= 1'b0;
-                ID_EX_high <= 1'b0;
-                ID_EX_halt <= 1'b0;
-                ID_EX_valid <= 1'b0;
-                ID_EX_instr <= 32'b0;
-
-                EX_MEM_reg_write <= ID_EX_reg_write;
-                EX_MEM_data_read <= ID_EX_data_read;
-                EX_MEM_data_write <= ID_EX_data_write;
-                EX_MEM_high <= ID_EX_high;
-                EX_MEM_halt <= ID_EX_halt;
-                EX_MEM_valid <= ID_EX_valid;
-                EX_MEM_instr <= ID_EX_instr;
-           end
-           else begin
-            	IF_ID_pc         <= pc;
-                IF_ID_instr      <= imem_rdata;
-                IF_ID_branch_taken <= branch_taken;
-                IF_ID_valid <= 1'b1;
-
-                // ID_EX Stage Update
-                ID_EX_pc         <= IF_ID_pc;
-                ID_EX_r1         <= r1;
-                ID_EX_r2         <= r2;
-                ID_EX_rs1        <= rs1;
-                ID_EX_rs2        <= rs2;
-                ID_EX_rd         <= rd;
-                ID_EX_imm        <= imm;
-                ID_EX_funct3     <= funct3;
-                ID_EX_funct7     <= funct7;
-                ID_EX_opcode     <= opcode;
-                ID_EX_reg_write  <= reg_write;
-                ID_EX_mem_to_reg <= mem_to_reg;
-                ID_EX_data_read  <= data_read;
-                ID_EX_data_write <= data_write;
-                ID_EX_branch     <= branch;
-                ID_EX_jump       <= jump;
-                ID_EX_jalr       <= jalr;
-                ID_EX_ALU_src    <= ALU_src;
-                ID_EX_ALU_sel    <= sel;
-                ID_EX_branch_taken <= IF_ID_branch_taken;
-                ID_EX_high <= high;
-                ID_EX_halt <= halt;
-                ID_EX_valid <= IF_ID_valid;
-                ID_EX_instr <= IF_ID_instr;
-
-
-                //EX_MEM control signals
-                
-
-              
-           end
-         	
-          
-        end
-        
-        
-
-    end
 endmodule
-
-
