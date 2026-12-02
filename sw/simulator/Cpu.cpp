@@ -41,9 +41,6 @@ retire_item step(CpuState& state)
 
     AluOut ao = runAlu(sel, aluA, (cs.aluSrc) ? d.imm : r2 );
     int32_t memRes = readMem(state, cs, d, ao.result);
-    writeMem(state, cs, d, r2, ao.result);
-    bool bt = decBranch(cs, d, r1, r2);
-    int32_t branchTarget = calcBtarget(state, cs, r1, d);
     int32_t regData = ao.result;
     if(cs.memToReg){
         regData = memRes; 
@@ -51,12 +48,7 @@ retire_item step(CpuState& state)
     else if(cs.jump || cs.jalr){
         regData = state.pc + 4;
     }
-    writeReg(state,cs, d, regData);
-    updatePc(state, branchTarget, bt);
-    if (cs.halt) {
-        state.halted = 1;
-    }
-    
+
     ri.instr = instr;
     ri.reg_write = cs.regWrite;
     ri.rd = d.rd;
@@ -77,6 +69,19 @@ retire_item step(CpuState& state)
             ri.st_data = r2;
         }
     }
+    
+
+    ;
+    writeMem(state, ri.st_addr, ri.st_be, ri.st_data);
+    bool bt = decBranch(cs, d, r1, r2);
+    int32_t branchTarget = calcBtarget(state, cs, r1, d);
+    
+    writeReg(state,cs, d, regData);
+    updatePc(state, branchTarget, bt);
+    if (cs.halt) {
+        state.halted = 1;
+    }
+    
     
 
     return ri;

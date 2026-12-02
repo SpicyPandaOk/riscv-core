@@ -26,6 +26,6 @@ bool readHexFile(const std::string& filename, CpuState& cs);
 
 int32_t readMem(CpuState& cu, ControlSignal cs, DecodedInstr d, uint32_t addr);
 
-void writeMem(CpuState& state, ControlSignal cs, DecodedInstr d, uint32_t data, uint32_t addr);
+void writeMem(CpuState& state, uint32_t addr, uint32_t be, uint32_t data);
 
 void writeReg(CpuState& state, ControlSignal cs, DecodedInstr d, uint32_t data);

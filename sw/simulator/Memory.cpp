@@ -199,57 +199,14 @@ int32_t readMem(CpuState& cu, ControlSignal cs, DecodedInstr d, uint32_t addr){
 }
 
 
-void writeMem(CpuState& state, ControlSignal cs, DecodedInstr d, uint32_t data, uint32_t addr){
+void writeMem(CpuState& state, uint32_t addr, uint32_t be, uint32_t data){
 
-    uint8_t shrtAddr = (addr >> 2);
+    uint8_t shrtAddr = (addr >> 2) & 0x1FF;
 
-    if(cs.dataWrite){
-        switch(d.funct3){
-            case 0x0:
-            {
-                switch(addr & 0x3){
-                    case 0x0:{
-                        state.dmem[shrtAddr] &= ~0xff;
-                        state.dmem[shrtAddr] |= data & 0xff;
-                        break;
-                    }
-                    case 0x1:{
-                        state.dmem[shrtAddr] &= ~0xff00;
-                        state.dmem[shrtAddr] |= (data & 0xff) << 8;
-                        break;
-                    }
-                    case 0x2:{
-                        state.dmem[shrtAddr] &= ~0xff0000;
-                        state.dmem[shrtAddr] |= (data & 0xff) << 16;
-                        break;
-                    }
-                    case 0x3:{
-                        state.dmem[shrtAddr] &= ~0xff000000;
-                        state.dmem[shrtAddr] |= (data & 0xff) << 24;
-                        break;
-                    }
-                }   
-            break;         
-            }
-            case 0x1:{
-                switch((addr >> 1) & 0x1){
-                    case 0x0:{
-                        state.dmem[shrtAddr] &= ~0xffff;
-                        state.dmem[shrtAddr] |= data & 0xffff;
-                        break;
-                    }
-                    case 0x1:{
-                        state.dmem[shrtAddr] &= ~0xffff0000;
-                        state.dmem[shrtAddr] |= (data &0xffff) << 16;
-                        break;
-                    }
-                }
-                break;
-            }
-            case 0x2:{
-                state.dmem[shrtAddr] = data;
-                break;
-            }
+    for (int i =0; i < 4; i++) {
+        if (be & (1u << i)) {
+            uint32_t mask = 0xFFu << (8 * i);
+            state.dmem[shrtAddr] = (state.dmem[shrtAddr] & ~mask) | (data & mask);
         }
     }
 }
