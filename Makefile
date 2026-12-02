@@ -21,6 +21,10 @@ rtl:
 rtl-test:
 	$(MAKE) -C docs test
 
+
+regress:
+	$(MAKE) -C docs regress
+
 uvm:
 	$(MAKE) -C docs uvm PROGRAM=../sw/$(PROGRAM).asm
 

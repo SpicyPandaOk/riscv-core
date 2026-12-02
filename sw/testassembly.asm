@@ -12,7 +12,7 @@ test1_immediates:
 test2_base:
     add x10, x9, x8
     sub x11, x10, x9
-    xor x12, x11, 10
+    xor x12, x11, x10
     or x13, x12, x11
     and x14, x13, x12
     sll x15, x14, x13
@@ -68,6 +68,6 @@ test6:
     lui x15, 200
 
 end_trap:
-    jal x1, end_trap
+    ebreak
 
 

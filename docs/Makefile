@@ -4,7 +4,7 @@ FILELIST_RUN := filesrun.f
 FILELIST_UVM := filesuvm.f
 ASSEMBLER := ../sw/assembler.py
 
-
+UVM_LOG ?= $(SIM_DIR)/uvm.log
 
 
 TEST_PROGRAM := ../sw/testassembly.asm
@@ -33,10 +33,11 @@ ifeq ($(GUI),1)
  XRUN_FLAGS += -gui
 endif
 
+PROGRAMS = assembly.asm fibonacci_recursive.asm fibonacci.asm othertest.asm sub_word.asm sum_to_recursive.asm sum_to.asm testassembly.asm
 
 
 
-.PHONY: all assemble-run assemble-test test run uvm wave clean libref
+.PHONY: all assemble-run assemble-test test run uvm wave clean libref regress
 
 all: run
 
@@ -63,11 +64,26 @@ run: assemble-run | $(SIM_DIR)
 libref:
 	$(MAKE) -C ../sw/simulator libref.so
 
+
+regress: $(SIM_DIR)
+	@pass=0; fail=0; \
+	for t in $(PROGRAMS); do \
+		log=$(SIM_DIR)/uvm_$${t%.asm}.log; \
+		rm -f $$log; \
+		$(MAKE) --no-print-directory uvm PROGRAM=../sw/$$t UVM_LOG=$$log > /dev/null 2>&1; \
+		if grep -q '^UVM_ERROR : *0$$' $$log && grep -q '^UVM_FATAL : *0$$' $$log; then \
+			echo "PASS $$t"; pass=$$((pass+1)); \
+		else \
+			echo "FAIL $$t  (see $$log)"; fail=$$((fail+1)); \
+			fi; \
+	done; \
+	echo "$$pass passed, $$fail failed"; \
+	test $$fail -eq 0
 uvm: assemble-run libref | $(SIM_DIR)
 	$(XRUN) $(XRUN_FLAGS) \
 		-sv_lib ../sw/simulator/libref \
 	    -xmlibdirname $(SIM_DIR)/xcelium.d.uvm \
-		-l $(SIM_DIR)/uvm.log \
+		-l $(UVM_LOG) \
 		$(MODEL_FILES) -f $(FILELIST_UVM) +PROG=$(PROG_HEX) \
 		-uvm -uvmhome CDNS-1.2 -top tb_top_uvm +UVM_TESTNAME=cpu_base_test $(PLUSARGS)
 
