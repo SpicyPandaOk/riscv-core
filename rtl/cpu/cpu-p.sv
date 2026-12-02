@@ -130,10 +130,11 @@ module cpu (
     logic [1:0] mem_off;
     logic [31:0] next_pc;
 
+    logic        sticky_halt;
+
     
     assign ex_off = result[1:0];
     assign mem_off = EX_MEM_addr[1:0];
-    assign halted = MEM_WB_halt;
     assign branch_flush_ind = (ID_EX_branch) & (real_branch_taken ^ ID_EX_branch_taken);
     assign flush = branch_flush_ind || ID_EX_jump || ID_EX_jalr || ID_EX_halt;
 
@@ -283,10 +284,22 @@ module cpu (
     end
 
 
-    
+    always @(posedge clk) begin
+        if(rst) begin
+            sticky_halt <= 1'b0;
+            halted <= 1'b0;
+        end
+        else begin
+            sticky_halt <= sticky_halt || ID_EX_halt;
+            halted <= MEM_WB_halt && MEM_WB_valid;
+        end
+    end
+
 
     always@(posedge clk) begin
         if(rst) begin
+
+            
             IF_ID_pc <= 32'hFFFF_FFFF;
             IF_ID_instr <= 32'b0;
             IF_ID_branch_taken <= 1'b0;
@@ -460,12 +473,12 @@ module cpu (
                 EX_MEM_st_be <= dmem_be;
                 EX_MEM_st_addr <= dmem_addr;
                 EX_MEM_st_data <= dmem_wdata;
-           end
+            end
            else begin
             	IF_ID_pc         <= pc;
                 IF_ID_instr      <= imem_rdata;
                 IF_ID_branch_taken <= branch_taken;
-                IF_ID_valid <= 1'b1;
+                IF_ID_valid <= (sticky_halt) ? 1'b0: 1'b1;
 
                 // ID_EX Stage Update
                 ID_EX_pc         <= IF_ID_pc;
@@ -478,18 +491,18 @@ module cpu (
                 ID_EX_funct3     <= funct3;
                 ID_EX_funct7     <= funct7;
                 ID_EX_opcode     <= opcode;
-                ID_EX_reg_write  <= reg_write;
-                ID_EX_mem_to_reg <= mem_to_reg;
-                ID_EX_data_read  <= data_read;
-                ID_EX_data_write <= data_write;
-                ID_EX_branch     <= branch;
-                ID_EX_jump       <= jump;
-                ID_EX_jalr       <= jalr;
-                ID_EX_ALU_src    <= ALU_src;
+                ID_EX_reg_write  <= reg_write && IF_ID_valid;
+                ID_EX_mem_to_reg <= mem_to_reg && IF_ID_valid;
+                ID_EX_data_read  <= data_read && IF_ID_valid;
+                ID_EX_data_write <= data_write && IF_ID_valid;
+                ID_EX_branch     <= branch && IF_ID_valid;
+                ID_EX_jump       <= jump && IF_ID_valid;
+                ID_EX_jalr       <= jalr && IF_ID_valid;
+                ID_EX_ALU_src    <= ALU_src && IF_ID_valid;
                 ID_EX_ALU_sel    <= sel;
                 ID_EX_branch_taken <= IF_ID_branch_taken;
-                ID_EX_high <= high;
-                ID_EX_halt <= halt;
+                ID_EX_high <= high && IF_ID_valid;
+                ID_EX_halt <= halt && IF_ID_valid;
                 ID_EX_valid <= IF_ID_valid;
                 ID_EX_instr <= IF_ID_instr;
 
@@ -527,7 +540,7 @@ module cpu (
         .addr(pc),
         .target(pc_branch_target),
         .stall(stall),
-        .halt(halt),
+        .halt(sticky_halt),
         .next_pc(next_pc)
     );
 

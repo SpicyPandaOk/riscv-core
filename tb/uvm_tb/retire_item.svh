@@ -18,8 +18,8 @@ class retire_item extends uvm_sequence_item;
     endfunction
 
     function string convert2string();
-        return $sformatf("pc=%08h instr=%08h %s",
-                        pc, instr,
+        return $sformatf("pc=%08h instr=%08h halt=%b %s",
+                        pc, instr, halt,
                         (reg_write && rd != 0) ? $sformatf("x%0d <= %0d",
                         rd, $signed(reg_data)) : "" );
     endfunction

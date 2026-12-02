@@ -27,7 +27,7 @@ retire_if rvif (
 assign rvif.valid         = dut.cpu_i.MEM_WB_valid;
 assign rvif.reg_write     = dut.cpu_i.MEM_WB_reg_write;
 assign rvif.store_we      = dut.cpu_i.MEM_WB_st_we;
-assign rvif.halt          = halted;
+assign rvif.halt          = dut.cpu_i.MEM_WB_halt;
 assign rvif.store_be      = dut.cpu_i.MEM_WB_st_be; 
 assign rvif.rd            = dut.cpu_i.MEM_WB_rd;
 assign rvif.reg_data      = dut.cpu_i.wb_data;

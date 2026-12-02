@@ -30,11 +30,6 @@ class cpu_base_test extends uvm_test;
             cycle_counter++;
             if (vif.cb.valid) begin
                 ret_instr_counter++;
-                `uvm_info("RETIRE", $sformatf("pc=%08h instr=%08h %s",
-                        vif.cb.pc, vif.cb.instr, 
-                        (vif.cb.reg_write && vif.cb.rd != 0) ? $sformatf("x%0d <= %0d",
-                        vif.cb.rd, $signed(vif.cb.reg_data)) : "" ), UVM_MEDIUM);
-                
             end
             if (vif.cb.halt) begin 
                 break;
@@ -45,7 +40,9 @@ class cpu_base_test extends uvm_test;
                 break;
             end
         end
+        repeat (5) @(vif.cb);
         `uvm_info("TOTAL", $sformatf("cycles=%0d retired instructions=%0d", cycle_counter, ret_instr_counter), UVM_LOW);
+
         phase.drop_objection(this);
     endtask
 endclass
