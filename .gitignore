@@ -11,4 +11,4 @@ synth/cpu_netlist.json
 synth/synth_netlist.v
 
 sw/*.txt
-
+docs/*

@@ -36,7 +36,7 @@ endif
 
 
 
-.PHONY: all assemble-run assemble-test test run uvm wave clean
+.PHONY: all assemble-run assemble-test test run uvm wave clean libref
 
 all: run
 
@@ -60,8 +60,12 @@ run: assemble-run | $(SIM_DIR)
 		-l $(SIM_DIR)/run.log \
 		$(MODEL_FILES) -f $(FILELIST_RUN) +PROG=$(PROG_HEX) $(PLUSARGS)
 
-uvm: assemble-run | $(SIM_DIR)
+libref:
+	$(MAKE) -C ../sw/simulator libref.so
+
+uvm: assemble-run libref | $(SIM_DIR)
 	$(XRUN) $(XRUN_FLAGS) \
+		-sv_lib ../sw/simulator/libref \
 	    -xmlibdirname $(SIM_DIR)/xcelium.d.uvm \
 		-l $(SIM_DIR)/uvm.log \
 		$(MODEL_FILES) -f $(FILELIST_UVM) +PROG=$(PROG_HEX) \
