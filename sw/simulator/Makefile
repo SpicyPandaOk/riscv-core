@@ -6,11 +6,16 @@ SRCS = Cpu.cpp InstDecoder.cpp Control.cpp AluControl.cpp Alu.cpp Memory.cpp Mai
 OBJS = $(SRCS:.cpp=.o)
 DEPS = $(OBJS:.o=.d)
 
+LIB_SRCS = Cpu.cpp InstDecoder.cpp Control.cpp AluControl.cpp Alu.cpp Memory.cpp dpi_ref.cpp
+
 simulator: $(OBJS)
 	$(CXX) $(CXXFLAGS) $(OBJS) -o simulator
 
 debug: CXXFLAGS += $(DEBUGFLAGS)
 debug: clean simulator
+
+libref.so: $(LIB_SRCS) $(wildcard *.hpp)
+	$(CXX) -std=c++17 -Wall -shared -fPIC $(LIB_SRCS) -o libref.so
 
 %.o: %.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
