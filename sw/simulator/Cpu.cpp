@@ -72,7 +72,7 @@ retire_item step(CpuState& state)
     
 
     ;
-    writeMem(state, ri.st_addr, ri.st_be, ri.st_data);
+    if (cs.dataWrite) writeMem(state, ri.st_addr, ri.st_be, ri.st_data);
     bool bt = decBranch(cs, d, r1, r2);
     int32_t branchTarget = calcBtarget(state, cs, r1, d);
     
