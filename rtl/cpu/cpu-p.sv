@@ -214,8 +214,8 @@ module cpu (
     always @(*) begin
         case({real_branch_taken, ID_EX_jump, ID_EX_jalr})
             3'b100, 3'b010: real_branch_target = (ID_EX_imm) + ID_EX_pc;
-            3'b011: real_branch_target = result;
-            3'b001: real_branch_target = alu_a_reg + ID_EX_imm;
+            3'b011: real_branch_target = (result & ~32'h1);
+            3'b001: real_branch_target = (alu_a_reg + ID_EX_imm) & ~32'h1;
             default: real_branch_target = pc + 32'd4;
         endcase
     end
