@@ -2,7 +2,7 @@ class cpu_base_test extends uvm_test;
     `uvm_component_utils(cpu_base_test)
 
     virtual retire_if vif;
-    retire_agent agent;
+    cpu_env env;
     int unsigned limit = 100000;
 
 
@@ -12,12 +12,11 @@ class cpu_base_test extends uvm_test;
     endfunction
 
     function void build_phase(uvm_phase phase);
-        string prog_hex;
 
         super.build_phase(phase);
         if (!uvm_config_db #(virtual retire_if)::get(this, "", "vif", vif))
             `uvm_fatal("NOVIF", "retire_if not found in config_db");
-        agent = retire_agent::type_id::create("agent", this);
+        env = cpu_env::type_id::create("env", this);
 
     endfunction
 

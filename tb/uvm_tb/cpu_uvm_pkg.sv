@@ -14,5 +14,7 @@ package cpu_uvm_pkg;
     `include "riscv_ref_model.svh"
     `include "retire_monitor.svh"
     `include "retire_agent.svh"
+    `include "cpu_scoreboard.svh"
+    `include "cpu_env.svh"
     `include "cpu_base_test.svh"
 endpackage
