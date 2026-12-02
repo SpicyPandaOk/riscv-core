@@ -3,7 +3,6 @@ class cpu_base_test extends uvm_test;
 
     virtual retire_if vif;
     retire_agent agent;
-    riscv_ref_model model;
     int unsigned limit = 100000;
 
 
@@ -19,27 +18,13 @@ class cpu_base_test extends uvm_test;
         if (!uvm_config_db #(virtual retire_if)::get(this, "", "vif", vif))
             `uvm_fatal("NOVIF", "retire_if not found in config_db");
         agent = retire_agent::type_id::create("agent", this);
-        model = new();
-        if($value$plusargs("PROG=%s", prog_hex) == 0) begin
-            `uvm_fatal("NO_PROG", "program failed to load");
-        end
-        model.init(prog_hex);
 
     endfunction
 
     task run_phase(uvm_phase phase);
         int cycle_counter = 0;
         int ret_instr_counter = 0;
-        retire_item r;
-        r = model.step();
-        `uvm_info("REF", r.convert2string(), UVM_HIGH);
-        r = model.step();
-        `uvm_info("REF", r.convert2string(), UVM_HIGH);
-        r = model.step();
-        `uvm_info("REF", r.convert2string(), UVM_HIGH);
-        r = model.step();
-        `uvm_info("REF", r.convert2string(), UVM_HIGH);
-
+       
         phase.raise_objection(this);
 
 
