@@ -7,8 +7,25 @@
 #include "Memory.hpp"
 #include <iostream>
 
-void step(CpuState& state)
+
+
+struct retire_item {
+    uint32_t pc;
+    uint32_t instr;
+    bool reg_write;
+    uint32_t rd;
+    int32_t reg_data;
+    bool st_en;
+    uint32_t st_addr;
+    uint32_t st_data;
+    uint32_t st_be;
+    bool halt;
+};
+
+retire_item step(CpuState& state)
 {
+    retire_item ri{};
+    ri.pc = state.pc;
     uint32_t instr = state.imem[state.pc >> 2];
     DecodedInstr d  = decode(instr);
     ControlSignal cs = runControl(d);
@@ -39,4 +56,28 @@ void step(CpuState& state)
     if (cs.halt) {
         state.halted = 1;
     }
+    
+    ri.instr = instr;
+    ri.reg_write = cs.regWrite;
+    ri.rd = d.rd;
+    ri.reg_data = regData;
+    ri.st_en = cs.dataWrite;
+    ri.st_addr = ao.result;
+    ri.halt = cs.halt;
+    int ex_off = (ao.result & 0x3);
+    if(cs.dataWrite){
+        if (d.funct3 == 0) {
+            ri.st_be = 0b0001 << ex_off;
+            ri.st_data = static_cast<uint32_t>((r2 & 0xff)) * 0x01010101;
+        } else if(d.funct3 == 1) {
+            ri.st_be = 0b0011 << ex_off;
+            ri.st_data = static_cast<uint32_t>((r2 & 0xffff)) * 0x00010001;
+        } else {
+            ri.st_be = 0b1111;
+            ri.st_data = r2;
+        }
+    }
+    
+
+    return ri;
 }

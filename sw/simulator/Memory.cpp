@@ -11,8 +11,8 @@
 struct CpuState{
     uint32_t pc = 0;
     uint32_t regs[32] = {0};
-    uint32_t imem[256] = {0};
-    uint32_t dmem[256] = {0};
+    uint32_t imem[512] = {0};
+    uint32_t dmem[512] = {0};
     bool halted = false;
 };
 
@@ -66,7 +66,7 @@ void updatePc(CpuState& state, uint32_t branchTarget, bool bt){
 int32_t calcBtarget(CpuState& state, ControlSignal cs, int32_t r1, DecodedInstr d){
     int32_t bTarget = 0;
     if(cs.jalr){
-        bTarget = (d.imm + r1); 
+        bTarget = (d.imm + r1) & ~0x1; 
     }
     else{
         bTarget = state.pc + d.imm;
@@ -74,7 +74,7 @@ int32_t calcBtarget(CpuState& state, ControlSignal cs, int32_t r1, DecodedInstr 
     return bTarget;
 }
 
-void readHexFile(const std::string& filename, CpuState& cs)
+bool readHexFile(const std::string& filename, CpuState& cs)
 {
     std::ifstream file(filename);
     int current_size = 0;
@@ -89,7 +89,7 @@ void readHexFile(const std::string& filename, CpuState& cs)
         if(line.empty()) continue;
 
         try {
-            if(current_size < 256)
+            if(current_size < 512)
             {
                 uint32_t instruction = static_cast<uint32_t>(std::stoul(line,nullptr, 16 ));
                 cs.imem[current_size] = instruction;
@@ -99,12 +99,14 @@ void readHexFile(const std::string& filename, CpuState& cs)
         }
         catch (const std::exception& e){
             std::cerr << "Warning: skipping invalid line \"" << line << "\". Error: " << e.what() << std::endl;
+            return false;
         }
 
 
     }
 
     file.close();
+    return true;
 }
 
 int32_t readMem(CpuState& cu, ControlSignal cs, DecodedInstr d, uint32_t addr){
@@ -137,7 +139,7 @@ int32_t readMem(CpuState& cu, ControlSignal cs, DecodedInstr d, uint32_t addr){
                 break;
             }
             case 0x1:{
-                switch(addr & 0x1){
+                switch((addr >> 1) & 0x1){
                     case 0x0:{
                         dataOut = (tempData << 16)>> 16;
                         break;
@@ -177,9 +179,10 @@ int32_t readMem(CpuState& cu, ControlSignal cs, DecodedInstr d, uint32_t addr){
                 break;
             }
             case 0x5:{
-                switch(addr & 0x1){
+                switch((addr >> 1) & 0x1){
                     case 0x0:{
                         dataOut += (tempData) & 0xffff;
+                        break;
                     }
                     case 0x1:{
                         dataOut += (tempData >> 16) & 0xffff;
@@ -212,24 +215,24 @@ void writeMem(CpuState& state, ControlSignal cs, DecodedInstr d, uint32_t data, 
                     }
                     case 0x1:{
                         state.dmem[shrtAddr] &= ~0xff00;
-                        state.dmem[shrtAddr] |= data & 0xff;
+                        state.dmem[shrtAddr] |= (data & 0xff) << 8;
                         break;
                     }
                     case 0x2:{
                         state.dmem[shrtAddr] &= ~0xff0000;
-                        state.dmem[shrtAddr] |= data & 0xff;
+                        state.dmem[shrtAddr] |= (data & 0xff) << 16;
                         break;
                     }
                     case 0x3:{
                         state.dmem[shrtAddr] &= ~0xff000000;
-                        state.dmem[shrtAddr] |= data & 0xff;
+                        state.dmem[shrtAddr] |= (data & 0xff) << 24;
                         break;
                     }
                 }   
             break;         
             }
             case 0x1:{
-                switch(addr & 0x1){
+                switch((addr >> 1) & 0x1){
                     case 0x0:{
                         state.dmem[shrtAddr] &= ~0xffff;
                         state.dmem[shrtAddr] |= data & 0xffff;
@@ -237,7 +240,7 @@ void writeMem(CpuState& state, ControlSignal cs, DecodedInstr d, uint32_t data, 
                     }
                     case 0x1:{
                         state.dmem[shrtAddr] &= ~0xffff0000;
-                        state.dmem[shrtAddr] |= data &0xffff;
+                        state.dmem[shrtAddr] |= (data &0xffff) << 16;
                         break;
                     }
                 }

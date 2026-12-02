@@ -11,8 +11,8 @@
 struct CpuState{
     uint32_t pc = 0;
     uint32_t regs[32] = {0};
-    uint32_t imem[256] = {0};
-    uint32_t dmem[256] = {0};
+    uint32_t imem[512] = {0};
+    uint32_t dmem[512] = {0};
     bool halted = false;
 };
 
@@ -22,7 +22,7 @@ void updatePc(CpuState& state, uint32_t branchTarget, bool bt);
 
 int32_t calcBtarget(CpuState& state, ControlSignal cs, int32_t r1, DecodedInstr d);
 
-void readHexFile(const std::string& filename, CpuState& cs);
+bool readHexFile(const std::string& filename, CpuState& cs);
 
 int32_t readMem(CpuState& cu, ControlSignal cs, DecodedInstr d, uint32_t addr);
 
