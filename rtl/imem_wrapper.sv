@@ -25,7 +25,7 @@ module imem_wrap #(parameter AW = 9) (
         .clk0(clk), .csb0(~ld_we), .web0(~ld_we), .wmask0(4'b1111),
         .addr0(ld_addr[AW+1:2]), .din0(ld_wdata), .dout0(),
 
-    .clk1(clk), .csb1(1'b0), .addr1(addr[AW+1:2]), .dout1(rdata)
+    .clk1(clk), .csb1(ld_we), .addr1(addr[AW+1:2]), .dout1(rdata)
     );
     initial $display("%m: using sky130 SRAM MACRO");
 `else 
