@@ -8,6 +8,9 @@ package cpu_uvm_pkg;
                                           output int unsigned st_addr, output int unsigned st_data,
                                           output int unsigned st_be, output int halt);
     import "DPI-C" function int ref_check_mem(input int addr);
+    import "DPI-C" function int ref_reset();
+    import "DPI-C" function void ref_load_word(input int word_addr, input  int unsigned word_data);
+
 
     `include "uvm_macros.svh"
     `include "agents/retire/retire_item.svh"
