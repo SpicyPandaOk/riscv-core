@@ -3,7 +3,9 @@ class cpu_env extends uvm_env;
 
 
     retire_agent ra;
+    loader_agent la;
     cpu_scoreboard sb;
+
 
     function new(string name = "cpu_env", uvm_component parent = null);
         super.new(name,parent);
@@ -12,6 +14,7 @@ class cpu_env extends uvm_env;
     function void build_phase(uvm_phase phase);
         super.build_phase(phase);
         ra = retire_agent::type_id::create("agent", this);
+        la = loader_agent::type_id::create("loader_agent", this);
         sb = cpu_scoreboard::type_id::create("scoreboard", this);
     endfunction
 
