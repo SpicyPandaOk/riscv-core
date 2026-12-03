@@ -21,6 +21,7 @@ class cpu_env extends uvm_env;
 
     function void connect_phase(uvm_phase phase);
         ra.mon.aport.connect(sb.port);
+        la.mon.aport.connect(sb.lport);
     endfunction
 
 

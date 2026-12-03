@@ -2,6 +2,7 @@ class cpu_scoreboard extends uvm_scoreboard;
     `uvm_component_utils(cpu_scoreboard)
 
     uvm_analysis_imp #(retire_item, cpu_scoreboard) port;
+    uvm_analysis_imp_loader #(loader_item, cpu_scoreboard) lport;
     riscv_ref_model model;
     virtual dmem_backdoor_if dbdoor;
     int compares = 0;
@@ -20,6 +21,7 @@ class cpu_scoreboard extends uvm_scoreboard;
         
         super.build_phase(phase);
         port = new("recieving_port", this);
+        lport = new("loader_port", this);
         model = new();
         if($value$plusargs("PROG=%s", prog_hex) == 0) begin
             `uvm_fatal("NO_PROG", "PROG+ was not  given");
@@ -30,6 +32,13 @@ class cpu_scoreboard extends uvm_scoreboard;
         if (!uvm_config_db #(virtual dmem_backdoor_if)::get(this, "", "dbdoor", dbdoor))
             `uvm_fatal("NODBDOOR", "dmem backdoor not found in config db");
 
+    endfunction
+
+    function void write_loader(loader_item t);
+        if(compares != 0) begin
+            `uvm_error("LOADER_SWITCH", "Attemp to laod instructions after the cpu started");
+        end
+        load_word(t.word_index, t.instr_word);
     endfunction
 
     function void write(retire_item actual);

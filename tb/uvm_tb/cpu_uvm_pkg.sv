@@ -22,6 +22,7 @@ package cpu_uvm_pkg;
     `include "agents/loader/loader_driver.svh"
     `include "agents/loader/loader_agent.svh"
     `include "agents/loader/loader_smoke_seq.svh"
+    `uvm_analysis_imp_decl(_loader)
     `include "env/cpu_scoreboard.svh"
     `include "env/cpu_env.svh"
     `include "tests/cpu_base_test.svh"
