@@ -13,9 +13,9 @@
 ../rtl/dmem_wrapper.sv
 ../rtl/imem_wrapper.sv
 
-../tb/uvm_tb/retire_if.sv
+../tb/uvm_tb/interfaces/retire_if.sv
 ../tb/uvm_tb/cpu_uvm_pkg.sv
 ../tb/uvm_tb/tb_top_uvm.sv
-../tb/uvm_tb/dmem_backdoor_if.sv
-../tb/uvm_tb/loader_if.sv
+../tb/uvm_tb/interfaces/dmem_backdoor_if.sv
+../tb/uvm_tb/interfaces/loader_if.sv
 

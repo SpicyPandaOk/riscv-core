@@ -23,11 +23,15 @@ class cpu_base_test extends uvm_test;
 
     endfunction
 
+    virtual task load_program();
+    endtask
+
+    
     task run_phase(uvm_phase phase);
         int cycle_counter = 0;
         int ret_instr_counter = 0;
-       
         phase.raise_objection(this);
+        load_program();
 
         repeat (5) @(lvif.dcb);
         lvif.dcb.rst <= 1'b0;

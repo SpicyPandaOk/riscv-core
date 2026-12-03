@@ -1,5 +1,5 @@
 class loader_agent extends uvm_agent;
-    `uvm_component_utils(loader_agent);
+    `uvm_component_utils(loader_agent)
 
     loader_monitor mon;
     loader_driver driv;
@@ -18,5 +18,6 @@ class loader_agent extends uvm_agent;
 
     function void connect_phase(uvm_phase phase);
         super.connect_phase(phase);
-        drv.seq_item_port.connect(sqr.seq_item_export);
+        driv.seq_item_port.connect(sqr.seq_item_export);
     endfunction
+endclass

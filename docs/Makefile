@@ -5,7 +5,7 @@ FILELIST_UVM := filesuvm.f
 ASSEMBLER := ../sw/assembler.py
 
 UVM_LOG ?= $(SIM_DIR)/uvm.log
-
+UVM_TEST ?= cpu_base_test
 
 TEST_PROGRAM := ../sw/testassembly.asm
 PROGRAM ?= ../sw/assembly.asm
@@ -94,7 +94,7 @@ uvm: assemble-run libref | $(SIM_DIR)
 	    -xmlibdirname $(SIM_DIR)/xcelium.d.uvm \
 		-l $(UVM_LOG) \
 		$(MODEL_FILES) -f $(FILELIST_UVM) +PROG=$(PROG_HEX) \
-		-uvm -uvmhome CDNS-1.2 -top tb_top_uvm +UVM_TESTNAME=cpu_base_test $(PLUSARGS)
+		-uvm -uvmhome CDNS-1.2 -top tb_top_uvm +UVM_TESTNAME=$(UVM_TEST) $(PLUSARGS)
 
 
 wave:

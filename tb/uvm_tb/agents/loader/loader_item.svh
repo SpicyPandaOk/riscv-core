@@ -4,7 +4,7 @@ class loader_item extends uvm_sequence_item;
     int word_index;
     logic [31:0] instr_word;
 
-    function new(name="loader_item");
+    function new(string name="loader_item");
         super.new(name);
     endfunction
 
