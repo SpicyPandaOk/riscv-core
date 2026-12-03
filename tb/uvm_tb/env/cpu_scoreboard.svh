@@ -24,9 +24,10 @@ class cpu_scoreboard extends uvm_scoreboard;
         lport = new("loader_port", this);
         model = new();
         if($value$plusargs("PROG=%s", prog_hex) == 0) begin
-            `uvm_fatal("NO_PROG", "PROG+ was not  given");
-        end
-        if(!model.init(prog_hex)) begin
+            model.reset();
+            `uvm_info("NO_PROG", "program will enter through the loader", UVM_MEDIUM);
+        end 
+        else if(!model.init(prog_hex)) begin
             `uvm_fatal("NO_PROG", "program failed to load");
         end
         if (!uvm_config_db #(virtual dmem_backdoor_if)::get(this, "", "dbdoor", dbdoor))
@@ -38,7 +39,7 @@ class cpu_scoreboard extends uvm_scoreboard;
         if(compares != 0) begin
             `uvm_error("LOADER_SWITCH", "Attemp to laod instructions after the cpu started");
         end
-        load_word(t.word_index, t.instr_word);
+        model.load_word(t.word_index, t.instr_word);
     endfunction
 
     function void write(retire_item actual);

@@ -15,12 +15,17 @@ SRAM_MODEL ?= ../rtl/sky130_sram_2kbyte_1rw1r_32x512_8.v
 GUI ?= 0
 PLUSARGS ?= 
 
+
+
 XRUN := xrun
 
 XRUN_FLAGS := -sv -timescale 1ns/1ps -access +rwc -licqueue \
 				+incdir+../tb +incdir+../rtl +incdir+../tb/uvm_tb
 
 PROG_HEX ?= ../sw/instmemp.hex
+
+HEX_ARG ?= +PROG=$(PROG_HEX)
+
 
 ifeq ($(MACRO),1)
  XRUN_FLAGS += +define+USE_SRAM_MACRO
@@ -93,7 +98,7 @@ uvm: assemble-run libref | $(SIM_DIR)
 		-sv_lib ../sw/simulator/libref \
 	    -xmlibdirname $(SIM_DIR)/xcelium.d.uvm \
 		-l $(UVM_LOG) \
-		$(MODEL_FILES) -f $(FILELIST_UVM) +PROG=$(PROG_HEX) \
+		$(MODEL_FILES) -f $(FILELIST_UVM) $(HEX_ARG) \
 		-uvm -uvmhome CDNS-1.2 -top tb_top_uvm +UVM_TESTNAME=$(UVM_TEST) $(PLUSARGS)
 
 

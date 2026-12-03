@@ -35,11 +35,11 @@ class riscv_ref_model;
         return svri;
     endfunction
 
-    function int reset();
-        return ref_reset();
+    function void reset();
+        ref_reset();
     endfunction
 
-    function void load_word(int word_index, unsigned int instr_word);
+    function void load_word(int word_index,  int unsigned instr_word);
         ref_load_word(word_index, instr_word);
     endfunction
 endclass
