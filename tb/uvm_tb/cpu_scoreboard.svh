@@ -7,6 +7,7 @@ class cpu_scoreboard extends uvm_scoreboard;
     int compares = 0;
     int mismatch = 0;
     int mem_mismatch = 0;
+    int mem_align_error = 0;
     bit halt_seen = 0;
 
     function new(string name = "cpu_scoreboard", uvm_component parent = null);
@@ -59,6 +60,18 @@ class cpu_scoreboard extends uvm_scoreboard;
         store_be_e = (actual.store_we) ? actual.store_be != expected.store_be : 0;
         store_data_e = (actual.store_we) ? actual.store_data != expected.store_data : 0;
         store_addr_e = (actual.store_we) ? actual.store_addr[13:0] != expected.store_addr[13:0] : 0;
+        if (actual.instr[6:0] == 7'b0100011) begin
+            case(actual.instr[14:12])
+                3'b001: if (actual.store_addr[0] != 0) begin
+                    `uvm_error("STORE_MISALIGN", $sformatf("store address was misaligned pc=%0d addr=%0d", actual.pc, actual.store_addr));
+                    mem_align_error++;
+                end
+                3'b010: if (actual.store_addr[1:0] != 0) begin
+                    `uvm_error("STORE_MISALIGN", $sformatf("store address was misalignd pc=%0d addr=%0d", actual.pc, actual.store_addr));
+                    mem_align_error++;
+                end
+            endcase
+        end
         if(pc_e || instr_e || halt_e || reg_write_e || rd_e ||
            reg_data_e || we_e || store_be_e || store_data_e || store_addr_e) begin
             `uvm_error("SCOREBOARD_MISMATCH", $sformatf("mismatched values, actual=%s \n expected=%s", 
@@ -91,7 +104,7 @@ class cpu_scoreboard extends uvm_scoreboard;
                 mem_mismatch++;
             end
         end
-        `uvm_info("SUM", $sformatf("\n%0d INSTRUCTION COMPARES, %0d MISMATCHES %0d MEM_MISMATCHES", compares, mismatch, mem_mismatch), UVM_LOW);
+        `uvm_info("SUM", $sformatf("\n%0d INSTRUCTION COMPARES, %0d MISMATCHES %0d MEM_MISMATCHES %0d MEM_ALIGN_ERRORS", compares, mismatch, mem_mismatch, mem_align_error), UVM_LOW);
     endfunction
 
 endclass
