@@ -34,12 +34,16 @@ ifeq ($(GUI),1)
 endif
 
 PROGRAMS = assembly.asm fibonacci_recursive.asm fibonacci.asm othertest.asm sub_word.asm sum_to_recursive.asm sum_to.asm testassembly.asm
+GEN_TESTS := ../sw/testasm.py
 
 
 
-.PHONY: all assemble-run assemble-test test run uvm wave clean libref regress
+.PHONY: all assemble-run assemble-test test run uvm wave clean libref regress testplan
 
 all: run
+
+testplan:
+	python3 $(GEN_TESTS)
 
 assemble-run:
 	python3 $(ASSEMBLER) $(PROGRAM)
@@ -65,20 +69,25 @@ libref:
 	$(MAKE) -C ../sw/simulator libref.so
 
 
-regress: $(SIM_DIR)
+regress: testplan | $(SIM_DIR)
 	@pass=0; fail=0; \
-	for t in $(PROGRAMS); do \
-		log=$(SIM_DIR)/uvm_$${t%.asm}.log; \
+	for f in ../sw/tests/*.asm $(addprefix ../sw/,$(PROGRAMS)); do \
+		t=$$(basename $$f .asm); \
+		log=$(SIM_DIR)/uvm_$$t.log; \
 		rm -f $$log; \
-		$(MAKE) --no-print-directory uvm PROGRAM=../sw/$$t UVM_LOG=$$log > /dev/null 2>&1; \
-		if grep -q '^UVM_ERROR : *0$$' $$log && grep -q '^UVM_FATAL : *0$$' $$log; then \
+		$(MAKE) --no-print-directory uvm PROGRAM=$$f UVM_LOG=$$log > /dev/null 2>&1; \
+		if [ ! -f $$log ]; then \
+			echo "FAIL $$t (did not run: assembler or build errors)"; fail=$$((fail+1)); \
+		elif grep -qs '^UVM_ERROR : *0$$' $$log && grep -qs '^UVM_FATAL : *0$$' $$log; then \
 			echo "PASS $$t"; pass=$$((pass+1)); \
 		else \
 			echo "FAIL $$t  (see $$log)"; fail=$$((fail+1)); \
-			fi; \
+		fi; \
 	done; \
 	echo "$$pass passed, $$fail failed"; \
 	test $$fail -eq 0
+
+
 uvm: assemble-run libref | $(SIM_DIR)
 	$(XRUN) $(XRUN_FLAGS) \
 		-sv_lib ../sw/simulator/libref \
