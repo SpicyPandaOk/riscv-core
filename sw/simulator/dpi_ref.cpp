@@ -29,5 +29,12 @@ extern "C" {
     int ref_check_mem(int addr) {
         return state.dmem[addr & 0x1ff];
     }
+    bool reset() {
+        state = CpuState{};
+    }
+    void load_word(int word_index, unsigned int instr_word) {
+        int be = 0b1111;
+        state.imem[index & 0x1FF] = word;
+    }
     
 }
