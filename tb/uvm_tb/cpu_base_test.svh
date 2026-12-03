@@ -2,6 +2,7 @@ class cpu_base_test extends uvm_test;
     `uvm_component_utils(cpu_base_test)
 
     virtual retire_if vif;
+    virtual loader_if lvif;
     cpu_env env;
     int unsigned limit = 100000;
 
@@ -16,6 +17,8 @@ class cpu_base_test extends uvm_test;
         super.build_phase(phase);
         if (!uvm_config_db #(virtual retire_if)::get(this, "", "vif", vif))
             `uvm_fatal("NOVIF", "retire_if not found in config_db");
+        if (!uvm_config_db #(virtual loader_if)::get(this, "", "lvif", lvif))
+            `uvm_fatal("NOLVIF", "loader_if not found in config_db");
         env = cpu_env::type_id::create("env", this);
 
     endfunction
@@ -26,6 +29,8 @@ class cpu_base_test extends uvm_test;
        
         phase.raise_objection(this);
 
+        repeat (5) @(lvif.dcb);
+        lvif.dcb.rst <= 1'b0;
 
         @(vif.cb iff !vif.cb.rst);
         forever begin

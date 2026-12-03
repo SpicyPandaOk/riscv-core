@@ -1,6 +1,9 @@
 module chip_top(
     input logic clk_i,
     input logic rst_i,
+    input logic imem_ld_we,
+    input logic [13:0] imem_ld_addr,
+    input logic [31:0] imem_ld_wdata,
     output logic cpu_halted_o
 );
 
@@ -46,9 +49,9 @@ imem_wrap imem (
     .clk(clk_i),
     .addr(imem_addr),
     .rdata(imem_rdata),
-    .ld_we(1'b0),
-    .ld_addr('0),
-    .ld_wdata('0)
+    .ld_we(imem_ld_we),
+    .ld_addr(imem_ld_addr),
+    .ld_wdata(imem_ld_wdata)
 );
 
 

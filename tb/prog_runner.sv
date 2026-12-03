@@ -11,7 +11,10 @@ always #5 clk <= ~clk;
 chip_top dut (
     .clk_i(clk),
     .rst_i(rst),
-    .cpu_halted_o(halted)
+    .cpu_halted_o(halted),
+    .imem_ld_we(1'b0),
+    .imem_ld_addr('0),
+    .imem_ld_wdata('0)
 );
 
 
