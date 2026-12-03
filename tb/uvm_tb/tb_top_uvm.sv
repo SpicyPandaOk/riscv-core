@@ -23,6 +23,7 @@ retire_if rvif (
     .clk(clk),
     .rst(rst)
 );
+dmem_backdoor_if dbdoor();
 
 assign rvif.valid         = dut.cpu_i.MEM_WB_valid;
 assign rvif.reg_write     = dut.cpu_i.MEM_WB_reg_write;
@@ -39,6 +40,7 @@ assign rvif.store_data    = dut.cpu_i.MEM_WB_st_data;
 
 initial begin
     uvm_config_db #(virtual retire_if)::set(null, "uvm_test_top*", "vif", rvif);
+    uvm_config_db #(virtual dmem_backdoor_if)::set(null, "uvm_test_top*", "dbdoor", dbdoor);
     run_test();
 end
 

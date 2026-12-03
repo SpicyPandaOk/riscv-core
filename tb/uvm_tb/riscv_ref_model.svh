@@ -2,6 +2,10 @@ class riscv_ref_model;
     function int init(string hex_path);
         return ref_init(hex_path);
     endfunction
+    
+    function int check_mem(int index);
+        return ref_check_mem(index);
+    endfunction
 
     function retire_item step();
         retire_item svri;

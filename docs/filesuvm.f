@@ -16,3 +16,4 @@
 ../tb/uvm_tb/retire_if.sv
 ../tb/uvm_tb/cpu_uvm_pkg.sv
 ../tb/uvm_tb/tb_top_uvm.sv
+../tb/uvm_tb/dmem_backdoor_if.sv

@@ -3,8 +3,10 @@ class cpu_scoreboard extends uvm_scoreboard;
 
     uvm_analysis_imp #(retire_item, cpu_scoreboard) port;
     riscv_ref_model model;
+    virtual dmem_backdoor_if dbdoor;
     int compares = 0;
     int mismatch = 0;
+    int mem_mismatch = 0;
     bit halt_seen = 0;
 
     function new(string name = "cpu_scoreboard", uvm_component parent = null);
@@ -24,7 +26,8 @@ class cpu_scoreboard extends uvm_scoreboard;
         if(!model.init(prog_hex)) begin
             `uvm_fatal("NO_PROG", "program failed to load");
         end
-
+        if (!uvm_config_db #(virtual dmem_backdoor_if)::get(this, "", "dbdoor", dbdoor))
+            `uvm_fatal("NODBDOOR", "dmem backdoor not found in config db");
 
     endfunction
 
@@ -56,7 +59,6 @@ class cpu_scoreboard extends uvm_scoreboard;
         store_be_e = (actual.store_we) ? actual.store_be != expected.store_be : 0;
         store_data_e = (actual.store_we) ? actual.store_data != expected.store_data : 0;
         store_addr_e = (actual.store_we) ? actual.store_addr[13:0] != expected.store_addr[13:0] : 0;
-       
         if(pc_e || instr_e || halt_e || reg_write_e || rd_e ||
            reg_data_e || we_e || store_be_e || store_data_e || store_addr_e) begin
             `uvm_error("SCOREBOARD_MISMATCH", $sformatf("mismatched values, actual=%s \n expected=%s", 
@@ -71,6 +73,8 @@ class cpu_scoreboard extends uvm_scoreboard;
     endfunction
 
     function void check_phase(uvm_phase phase);
+        int expected_mem;
+        logic[31:0] actual_mem;
         super.check_phase(phase);
         if(!halt_seen) begin
             `uvm_error("CHECK", "no halt seen in program");
@@ -78,7 +82,16 @@ class cpu_scoreboard extends uvm_scoreboard;
         if(compares == 0) begin
             `uvm_error("CHECK", "no comparisons made");
         end
-        `uvm_info("SUM", $sformatf("%0d instructions compares, %0d mismatches", compares, mismatch), UVM_LOW);
+        for (int i = 0; i < 512; i++) begin
+            expected_mem = model.check_mem(i);
+            actual_mem = dbdoor.grab_mem(i);
+            if (expected_mem !== actual_mem) begin
+                `uvm_error("CHECK", $sformatf("expected and actual mem mismatch at word=%0d expected=%0d actual=%0d",
+                             i, expected_mem, actual_mem));
+                mem_mismatch++;
+            end
+        end
+        `uvm_info("SUM", $sformatf("\n%0d INSTRUCTION COMPARES, %0d MISMATCHES %0d MEM_MISMATCHES", compares, mismatch, mem_mismatch), UVM_LOW);
     endfunction
 
 endclass

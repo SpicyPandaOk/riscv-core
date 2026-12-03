@@ -7,7 +7,7 @@ package cpu_uvm_pkg;
                                           output int reg_data, output int st_en,
                                           output int unsigned st_addr, output int unsigned st_data,
                                           output int unsigned st_be, output int halt);
-
+    import "DPI-C" function int ref_check_mem(input int addr);
 
     `include "uvm_macros.svh"
     `include "retire_item.svh"

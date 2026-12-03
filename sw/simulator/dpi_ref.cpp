@@ -26,6 +26,8 @@ extern "C" {
         *st_be = ri.st_be;
         *halt = (ri.halt ? 1 : 0);
     }
-    
+    int ref_check_mem(int addr) {
+        return state.dmem[addr & 0x1ff];
+    }
     
 }
