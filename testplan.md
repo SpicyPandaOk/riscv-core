@@ -660,6 +660,20 @@ branch should not take on unsigned less value
         ebreak
 ```
 
+### 4.13 branch backwards
+**CONCEPT**
+branch taken with negative immediate
+**PROGRAM**
+```assembly
+    main:
+        li x1, 5
+        addi x1, x1, -1
+        beq x1, x0, 8
+        bne x1, x0, -8
+        ebreak
+```
+
+
 ## jump tests
 ### 5.1 jal
 **CONCEPT**

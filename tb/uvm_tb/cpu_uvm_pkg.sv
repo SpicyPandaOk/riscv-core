@@ -24,10 +24,14 @@ package cpu_uvm_pkg;
     `include "agents/loader/loader_smoke_seq.svh"
     `include "agents/loader/loader_file_seq.svh"
     `uvm_analysis_imp_decl(_loader)
+    `include "sequences/cpu_instr_item.svh"
+    `include "sequences/rand_program_seq.svh"
     `include "env/cpu_scoreboard.svh"
     `include "env/cpu_env.svh"
     `include "tests/cpu_base_test.svh"
     `include "tests/loader_smoke_test.svh"
     `include "tests/loader_file_test.svh"
+    `include "tests/rand_test.svh"
+
 
 endpackage
