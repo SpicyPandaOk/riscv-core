@@ -7,7 +7,7 @@ class cpu_instr_item extends uvm_sequence_item;
     endfunction
     
     
-
+    rand logic [19:0] imm20;
     rand logic [4:0] rs2;
     rand logic [4:0] rs1;
     rand logic [4:0] rd;
@@ -19,9 +19,7 @@ class cpu_instr_item extends uvm_sequence_item;
     // int prog_len;
 
     constraint c_opcode {
-        op inside {ADD, SUB, XOR, OR, AND, SLL, SRL, SRA, SLT, SLTU,
-                  ADDI, XORI, ORI, ANDI, SLLI, SRLI, SRAI, SLTI, SLTIU,
-                  MUL, MULH, MULHSU, MULHU, DIV, DIVU, REM, REMU};
+        op dist { [ADD:SLTIU] :/85, LUI :/ 10, AUIPC :/ 5};
     }
 
 
@@ -78,6 +76,8 @@ class cpu_instr_item extends uvm_sequence_item;
                 default: `uvm_fatal("MISSING_OP", $sformatf("%s was not encoded", op.name().tolower()))
             endcase
             word = {f7, rs2, rs1, f3, rd, 7'b0110011};
+        end else if (op inside {LUI, AUIPC}) begin
+            word = {imm20, rd, (op== LUI) ? 7'b0110111: 7'b0010111};
         end else begin
             case (op)
                 ADDI: f3 = 3'h0;
@@ -101,6 +101,8 @@ class cpu_instr_item extends uvm_sequence_item;
     function string asm();
         if (is_r_type(op)) begin
             return $sformatf("%s x%0d, x%0d, x%0d", op.name().tolower(), rd, rs1, rs2);
+        end else if (op inside {LUI, AUIPC}) begin
+            return $sformatf("%s x%0d, 0x%0h", op.name().tolower(),  rd, imm20);
         end else begin
             return $sformatf("%s x%0d, x%0d, %0d", op.name().tolower(), rd, rs1, imm);
         end

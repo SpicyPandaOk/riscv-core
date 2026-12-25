@@ -56,7 +56,7 @@ GEN_TESTS := ../sw/testasm.py
 
 
 
-.PHONY: all assemble-run assemble-test test run uvm wave clean libref regress testplan cov
+.PHONY: all assemble-run assemble-test test run uvm wave clean libref regress testplan cov cov-merge
 
 all: run
 
@@ -116,6 +116,8 @@ uvm: assemble-run libref | $(SIM_DIR)
 		-svseed $(SEED) $(COV_FLAGS) $(PLUSARGS)
 cov:
 	$(IMC) -load $(SIM_DIR)/cov_work/scope/$(COV_TEST) &
+cov-merge:
+	$(IMC) -execcmd "merge $(SIM_DIR)/cov_work/scope/rand_test_s* -overwrite -out rand_all"
 wave:
 	simvision $(SIM_DIR)/dump.vcd &
 
