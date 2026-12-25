@@ -12,3 +12,4 @@ synth/synth_netlist.v
 
 sw/*.txt
 docs/*
+*.log

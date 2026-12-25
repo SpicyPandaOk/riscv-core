@@ -171,7 +171,7 @@ class cpu_coverage extends uvm_subscriber #(retire_item);
         rs2_dist = get_dist(rs2);
         double_write = (get_write_write(rs1) && rs1 != 0 && (uses_r1)) || (get_write_write(rs2) && rs2 != 0 && uses_r2);
         x0_forward = (zero_forward() && ((rs1 == 0 && uses_r1) || (rs2 == 0 && uses_r2)));
-        div_case = (r2 == 0) ? 1 : ((r2 == 32'h80000000 && r2 == 32'hFFFFFFFF) ? 2: 0);
+        div_case = (r2 == 0) ? 1 : ((r1 == 32'h80000000 && r2 == 32'hFFFFFFFF) ? 2: 0);
 
         cg_ops.sample();
         cg_hazard.sample();

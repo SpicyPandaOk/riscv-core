@@ -24,9 +24,9 @@ class cpu_instr_item extends uvm_sequence_item;
 
 
     constraint c_reg_bias {
-        rd dist {0 :/ 5, [1:7] :/ 70, [8:31] :/ 25};
-        rs1 dist {0 :/ 5, [1:7] :/ 70, [8:31] :/ 25};
-        rs2 dist {0 :/ 5, [1:7] :/ 70, [8:31] :/25};
+        rd dist {0 :/ 5, [1:7] :/ 70, [8:23] :/ 25};
+        rs1 dist {0 :/ 5, [1:7] :/ 70, [8:23] :/ 15, [24:31] :/ 30};
+        rs2 dist {0 :/ 5, [1:7] :/ 70, [8:23] :/ 15, [24:31] :/ 30};
     }
 
     constraint c_imm_range {
