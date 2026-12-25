@@ -11,7 +11,7 @@ class rand_program_seq extends uvm_sequence #(loader_item);
         cpu_instr_item instr;
         loader_item item;
         loader_item ebreak;
-        if (!$value$plusargs("PROG_LEN=%d", len)) len = 50;
+        if (!$value$plusargs("PROG_LEN=%d", len)) len = 511;
         if (len + 1 > 512) begin
             `uvm_fatal("RAND_LENGTH", $sformatf("random test length was too long at %0d words", len));
         end

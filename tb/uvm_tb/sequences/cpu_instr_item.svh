@@ -1,10 +1,6 @@
 class cpu_instr_item extends uvm_sequence_item;
     `uvm_object_utils(cpu_instr_item)
-    typedef enum {ADD, SUB, XOR, OR, AND, SLL, SRL, SRA, SLT, SLTU,
-                  MUL, MULH, MULHSU, MULHU, DIV, DIVU, REM, REMU,ADDI,
-                  XORI, ORI, ANDI, SLLI, SRLI, SRAI, SLTI, SLTIU,LB, LH,
-                  LW, LBU, LHU, SB, SH, SW, BEQ, BNE, BLT, BGE,BLTU, BGEU,
-                  JAL, JALR, LUI, AUIPC} op_e;
+    
 
     function new(string name = "cpu_instr_item");
         super.new(name);
@@ -36,8 +32,13 @@ class cpu_instr_item extends uvm_sequence_item;
     }
 
     constraint c_imm_range {
-        imm dist { 0 :/ 5, 1 :/ 5, -1 :/ 5, 2047 :/ 5, -2048 :/ 5, [-2048:2047] :/ 75};
-        (op == SLLI || op == SRLI || op == SRAI) -> imm inside {[0:31]};
+        
+        if (op inside {SLLI, SRLI, SRAI}) {
+            imm dist {0 :/ 10, 31 :/ 10, [1:30] :/80};
+        }
+        else {
+            imm dist {0 :/ 5, 1 :/ 5, -1 :/ 5, 2047 :/ 5, -2048 :/ 5, [-2048:2047] :/ 75};
+        }
     }
 
     function bit is_r_type(op_e o);

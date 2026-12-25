@@ -1099,3 +1099,18 @@ checks every register
         li x31, 160
         ebreak
 ```
+
+### 9.2
+**CONCEPT**
+checks for shift Arithmetic vs logical error
+**PROGRAM**
+```assembly
+    main:
+        addi x4, x0, -1
+        addi x9, x0, 11
+        srli x7, x4, 11
+        srai x8, x4, 11
+        srl  x10, x4, x9
+        sra  x11, x4, x9
+        ebreak
+```

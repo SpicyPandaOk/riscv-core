@@ -121,7 +121,7 @@ AluType runAluControl(DecodedInstr d, uint32_t instr)
 
                 }
                 case 0x5:{
-                    if(((instr >> 5) & 0x7f) == 0x00){
+                    if(((instr >> 25) & 0x7f) == 0x00){
                         sel = AluType::ALU_srl;
                     }
                     else{

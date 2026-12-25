@@ -11,7 +11,8 @@ package cpu_uvm_pkg;
     import "DPI-C" function void ref_reset();
     import "DPI-C" function void ref_load_word(input int word_addr, input  int unsigned word_data);
 
-
+    
+    `include "env/riscv_isa.svh"
     `include "uvm_macros.svh"
     `include "agents/retire/retire_item.svh"
     `include "env/riscv_ref_model.svh"
@@ -24,6 +25,7 @@ package cpu_uvm_pkg;
     `include "agents/loader/loader_smoke_seq.svh"
     `include "agents/loader/loader_file_seq.svh"
     `uvm_analysis_imp_decl(_loader)
+    `include "env/cpu_coverage.svh"
     `include "sequences/cpu_instr_item.svh"
     `include "sequences/rand_program_seq.svh"
     `include "env/cpu_scoreboard.svh"

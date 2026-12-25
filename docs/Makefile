@@ -15,6 +15,10 @@ SRAM_MODEL ?= ../rtl/sky130_sram_2kbyte_1rw1r_32x512_8.v
 GUI ?= 0
 PLUSARGS ?= 
 
+COV ?= 0
+SEED ?= 1
+COV_TEST ?= $(UVM_TEST)_s$(SEED)
+
 
 
 XRUN := xrun
@@ -25,6 +29,8 @@ XRUN_FLAGS := -sv -timescale 1ns/1ps -access +rwc -licqueue \
 PROG_HEX ?= ../sw/instmemp.hex
 
 HEX_ARG ?= +PROG=$(PROG_HEX)
+
+IMC ?= /tools/software/cadence/vmanager/latest/bin/imc
 
 
 ifeq ($(MACRO),1)
@@ -38,12 +44,19 @@ ifeq ($(GUI),1)
  XRUN_FLAGS += -gui
 endif
 
+ifeq ($(COV),1)
+ COV_FLAGS := -coverage functional -covoverwrite \
+		      -covworkdir $(SIM_DIR)/cov_work -covtest $(COV_TEST)
+else
+ COV_FLAGS :=
+endif
+
 PROGRAMS = assembly.asm fibonacci_recursive.asm fibonacci.asm othertest.asm sub_word.asm sum_to_recursive.asm sum_to.asm testassembly.asm
 GEN_TESTS := ../sw/testasm.py
 
 
 
-.PHONY: all assemble-run assemble-test test run uvm wave clean libref regress testplan
+.PHONY: all assemble-run assemble-test test run uvm wave clean libref regress testplan cov
 
 all: run
 
@@ -99,9 +112,10 @@ uvm: assemble-run libref | $(SIM_DIR)
 	    -xmlibdirname $(SIM_DIR)/xcelium.d.uvm \
 		-l $(UVM_LOG) \
 		$(MODEL_FILES) -f $(FILELIST_UVM) $(HEX_ARG) \
-		-uvm -uvmhome CDNS-1.2 -top tb_top_uvm +UVM_TESTNAME=$(UVM_TEST) $(PLUSARGS)
-
-
+		-uvm -uvmhome CDNS-1.2 -top tb_top_uvm +UVM_TESTNAME=$(UVM_TEST) \
+		-svseed $(SEED) $(COV_FLAGS) $(PLUSARGS)
+cov:
+	$(IMC) -load $(SIM_DIR)/cov_work/scope/$(COV_TEST) &
 wave:
 	simvision $(SIM_DIR)/dump.vcd &
 
